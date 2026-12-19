@@ -326,6 +326,8 @@
 
   // ---------- auth flow ----------
   async function boot(){
+    const local = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    if(!LIVE && !local){ document.body.replaceChildren(el('p', { style: 'padding:40px;font-family:sans-serif', text: 'This dashboard is not connected to its database yet. Check back shortly.' })); return; }
     if(!LIVE) $('demoBanner').classList.remove('hidden');
     const s = await api.session();
     if(!s){ showLogin(); return; }
