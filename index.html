@@ -48,7 +48,7 @@
   .summary{font-size:17px;margin:10px 0 18px;color:var(--ink)}
   .summary b{color:var(--olive-dark)}
   /* tiles */
-  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
   .tile{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
   .tile h3{font-family:inherit;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
   .tile .big{font-family:Georgia,serif;font-size:40px;line-height:1.1;margin:8px 0 4px;color:var(--ink)}
@@ -130,6 +130,12 @@
 
       <div class="tiles">
         <div class="tile">
+          <h3>New patient → report of findings</h3>
+          <div class="big" id="tNpr">—</div>
+          <div class="sub" id="tNprSub"></div>
+          <div class="delta" id="tNprDelta"></div>
+        </div>
+        <div class="tile">
           <h3>True conversion</h3>
           <div class="big" id="tConv">—</div>
           <div class="sub" id="tConvSub"></div>
@@ -157,6 +163,7 @@
       </div>
 
       <div class="grid2" style="margin-top:14px">
+        <div class="card"><h2>New patient → ROF %</h2><div class="hint">Reports of findings given ÷ new patient exams. Shows how many new patients come back for their report.</div><div class="chart" id="cNpr"></div></div>
         <div class="card"><h2>True conversion %</h2><div class="hint">Up front + monthly plans ÷ reports of findings. Dashed line = <span class="tgt"></span> target.</div><div class="chart" id="cConv"></div></div>
         <div class="card"><h2>Drop-out rate %</h2><div class="hint">Plan patients who dropped out ÷ (dropped out + finished). Lower is better.</div><div class="chart" id="cDrop"></div></div>
         <div class="card"><h2>Re-sign rate %</h2><div class="hint">CER + End of Year + Re-Commitment re-signs ÷ reports given.</div><div class="chart" id="cRes"></div></div>
@@ -177,6 +184,7 @@
       <details>
         <summary>How each number is worked out</summary>
         <dl>
+          <dt>New patient → ROF %</dt><dd>Reports of findings given, divided by new patient exams in the same week (or month). The same as the NP-ROF % row on the old stats sheet.</dd>
           <dt>True conversion %</dt><dd>Patients who paid up front or signed a monthly payment plan, divided by reports of findings given that week or month. Pay-as-you-go patients are never counted as conversions.</dd>
           <dt>Care plan drop-out rate</dt><dd>Plan patients who stopped or cancelled before finishing, divided by all plan patients who either finished or dropped out that month. Retention is 100% minus this.</dd>
           <dt>Re-sign rate</dt><dd>CER, End of Year and Re-Commitment reports added together: patients who signed on again, divided by those reports given.</dd>
@@ -323,6 +331,7 @@
     return {
       ...r, month: r.period, trueConv, resOff, resSig,
       conv: pct(trueConv, n(r.rof)),
+      npr: pct(n(r.rof), n(r.np)),
       drop: pct(n(r.plan_cancelled), n(r.plan_cancelled) + n(r.plan_completed)),
       res: pct(resSig, resOff),
       paygRet: pct(n(r.payg_completed), n(r.payg_completed) + n(r.payg_dropped)),
@@ -414,12 +423,15 @@
     if(!clinic){ $('summary').textContent = 'No clinics yet. Add one on the Clinics tab.'; return; }
     const i = rows.findIndex(r => r.month === st.month);
     const r = rows[i], p = i > 0 ? rows[i-1] : null;
-    const ids = ['tConv','tDrop','tRes','tPayg'];
+    const ids = ['tNpr','tConv','tDrop','tRes','tPayg'];
     if(!r){
       ids.forEach(id => { $(id).textContent = '—'; $(id+'Sub').textContent = ''; $(id+'Delta').textContent = ''; });
       $('tConvTarget').textContent = ''; $('tConvTarget').className = 'target';
       $('summary').replaceChildren('No weeks entered for ', el('b', { text: clinic.name }), ' yet. Use ', el('button', { class: 'linkbtn', type: 'button', text: 'Enter weekly stats', onclick: () => showTab('entry') }), ' to add the first one.');
     } else {
+      $('tNpr').textContent = fmtPct(r.npr);
+      $('tNprSub').textContent = n(r.rof) + ' reports from ' + n(r.np) + ' new patient exams';
+      setDelta('tNprDelta', r.npr, p && p.npr);
       $('tConv').textContent = fmtPct(r.conv);
       $('tConvSub').textContent = r.trueConv + ' of ' + n(r.rof) + ' reports (' + n(r.conv_upfront) + ' up front, ' + n(r.conv_monthly) + ' monthly)';
       setDelta('tConvDelta', r.conv, p && p.conv);
@@ -439,11 +451,12 @@
       $('tPaygSub').textContent = (r.paygShare !== null ? fmtPct(r.paygShare) + ' of new starts' : 'No new starts') + (r.paygRet !== null ? ' · PAYG retention ' + fmtPct(r.paygRet) : '');
       setDelta('tPaygDelta', n(r.payg), p ? n(p.payg) : null, true, '');
 
-      const parts = [clinic.name + (st.view === 'week' ? ', ' + label(r.month).replace('Week ending', 'week ending') : ' in ' + label(r.month) + (r.weeks ? ' (' + r.weeks + (r.weeks === 1 ? ' week' : ' weeks') + ' entered)' : '')) + ': ', el('b', { text: fmtPct(r.conv) }), ' true conversion, ', el('b', { text: fmtPct(r.drop) }), ' drop-out and ', el('b', { text: fmtPct(r.res) }), ' re-signed.'];
+      const parts = [clinic.name + (st.view === 'week' ? ', ' + label(r.month).replace('Week ending', 'week ending') : ' in ' + label(r.month) + (r.weeks ? ' (' + r.weeks + (r.weeks === 1 ? ' week' : ' weeks') + ' entered)' : '')) + ': ', el('b', { text: fmtPct(r.npr) }), ' new patient → ROF, ', el('b', { text: fmtPct(r.conv) }), ' true conversion, ', el('b', { text: fmtPct(r.drop) }), ' drop-out and ', el('b', { text: fmtPct(r.res) }), ' re-signed.'];
       if(r.conv !== null) parts.push(r.conv >= TARGET_CONV ? ' Conversion is on target.' : ' Conversion is below the ' + TARGET_CONV + '% target.');
       $('summary').replaceChildren(...parts);
     }
     const last12 = rows.filter(x => !st.month || x.month <= st.month).slice(-12);
+    lineChart($('cNpr'), last12, 'npr', null, false);
     lineChart($('cConv'), last12, 'conv', TARGET_CONV, false);
     lineChart($('cDrop'), last12, 'drop', null, true);
     lineChart($('cRes'), last12, 'res', null, false);
@@ -517,11 +530,11 @@
   function renderMonthTable(rows){
     const t = $('monthTable'); t.replaceChildren();
     if(!rows.length){ t.append(el('tr', null, el('td', { class: 'empty', text: 'Nothing entered yet.' }))); return; }
-    t.append(el('thead', null, el('tr', null, ...[st.view === 'week' ? 'Week ending' : 'Month','New pts','Reports','True conv.','Conv %','PAYG','Drop-out %','Re-sign %','PAYG retention'].map(h => el('th', { text: h })))));
+    t.append(el('thead', null, el('tr', null, ...[st.view === 'week' ? 'Week ending' : 'Month','New pts','Reports','NP→ROF %','True conv.','Conv %','PAYG','Drop-out %','Re-sign %','PAYG retention'].map(h => el('th', { text: h })))));
     const tb = el('tbody');
     rows.slice().reverse().forEach(r => tb.append(el('tr', null,
       el('td', null, st.view === 'week' ? el('button', { class: 'linkbtn', type: 'button', text: label(r.month, true), onclick: () => editMonth(r.clinic_id, r.month) }) : el('span', { text: label(r.month) + ' (' + r.weeks + ' wk)' })),
-      el('td', { text: n(r.np) }), el('td', { text: n(r.rof) }), el('td', { text: r.trueConv }), el('td', { text: fmtPct(r.conv) }),
+      el('td', { text: n(r.np) }), el('td', { text: n(r.rof) }), el('td', { text: fmtPct(r.npr) }), el('td', { text: r.trueConv }), el('td', { text: fmtPct(r.conv) }),
       el('td', { text: n(r.payg) }), el('td', { text: fmtPct(r.drop) }), el('td', { text: fmtPct(r.res) }), el('td', { text: fmtPct(r.paygRet) }))));
     t.append(tb);
   }
@@ -531,12 +544,12 @@
     card.classList.remove('hidden');
     $('compareMonth').textContent = label(st.month).replace('Week ending', 'week ending');
     const t = $('compareTable'); t.replaceChildren();
-    t.append(el('thead', null, el('tr', null, ...['Clinic','Reports','True conv.','Conv %','PAYG','Drop-out %','Re-sign %'].map(h => el('th', { text: h })))));
+    t.append(el('thead', null, el('tr', null, ...['Clinic','New pts','NP→ROF %','Reports','True conv.','Conv %','PAYG','Drop-out %','Re-sign %'].map(h => el('th', { text: h })))));
     const tb = el('tbody');
     clinics.forEach(c => {
       const r = rowsFor(c.id).find(x => x.month === st.month);
       tb.append(el('tr', null, el('td', { text: c.name + (c.associate ? ' (' + c.associate + ')' : '') }),
-        ...(r ? [n(r.rof), r.trueConv, fmtPct(r.conv), n(r.payg), fmtPct(r.drop), fmtPct(r.res)] : ['—','—','—','—','—','—']).map(v => el('td', { text: v }))));
+        ...(r ? [n(r.np), fmtPct(r.npr), n(r.rof), r.trueConv, fmtPct(r.conv), n(r.payg), fmtPct(r.drop), fmtPct(r.res)] : ['—','—','—','—','—','—','—','—']).map(v => el('td', { text: v }))));
     });
     t.append(tb);
   }
@@ -568,7 +581,7 @@
   function formRow(){ const r = { clinic_id: $('eClinic').value, week_ending: $('eMonth').value, notes: $('notes').value.trim() || null }; FIELDS.forEach(k => { r[k] = $(k).value === '' ? 0 : Math.max(0, Math.round(+$(k).value)); }); return r; }
   function preview(){
     const mm = metrics({ ...formRow(), period: $('eMonth').value || '' });
-    $('livePreview').replaceChildren('This week works out to: ', el('b', { text: fmtPct(mm.conv) }), ' true conversion · ', el('b', { text: fmtPct(mm.drop) }), ' drop-out · ', el('b', { text: fmtPct(mm.res) }), ' re-sign · ', el('b', { text: String(mm.payg) }), ' PAYG.');
+    $('livePreview').replaceChildren('This week works out to: ', el('b', { text: fmtPct(mm.npr) }), ' NP → ROF · ', el('b', { text: fmtPct(mm.conv) }), ' true conversion · ', el('b', { text: fmtPct(mm.drop) }), ' drop-out · ', el('b', { text: fmtPct(mm.res) }), ' re-sign · ', el('b', { text: String(mm.payg) }), ' PAYG.');
   }
   $('entryForm').addEventListener('submit', async (e) => {
     e.preventDefault(); $('saveMsg').textContent = ''; $('saveErr').textContent = '';
@@ -576,6 +589,7 @@
     if(!row.clinic_id || !/^\d{4}-\d{2}-\d{2}$/.test(row.week_ending)){ $('saveErr').textContent = 'Pick a clinic and a week first.'; return; }
     row.week_ending = fridayOf(row.week_ending);
     const bad = [];
+    if(row.rof > row.np && row.np > 0) bad.push('more reports than new patient exams');
     if(row.conv_upfront + row.conv_monthly + row.payg > row.rof && row.rof > 0) bad.push('more patients started care than reports given');
     if(row.cer_signed > row.cer_offered || row.eoy_signed > row.eoy_offered || row.rc_signed > row.rc_offered) bad.push('more re-signs than reports given');
     row.updated_by = user && user.email ? user.email : null;
