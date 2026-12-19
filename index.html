@@ -115,7 +115,7 @@
     <div id="demoBanner" class="banner hidden">Demo mode: data is saved only in this browser. Add your Supabase details to config.js to go live.</div>
     <nav class="tabs" role="tablist">
       <button class="active" data-tab="dash" type="button">Dashboard</button>
-      <button data-tab="entry" type="button">Enter monthly stats</button>
+      <button data-tab="entry" type="button">Enter weekly stats</button>
       <button data-tab="clinics" type="button">Clinics</button>
     </nav>
 
@@ -123,7 +123,8 @@
     <div id="tab-dash">
       <div class="controls">
         <div><label class="f" for="clinicSel">Clinic</label><select id="clinicSel"></select></div>
-        <div><label class="f" for="monthSel">Month</label><select id="monthSel"></select></div>
+        <div><label class="f" for="viewSel">View</label><select id="viewSel"><option value="week">Week by week</option><option value="month">Month totals</option></select></div>
+        <div><label class="f" for="monthSel" id="periodLbl">Week</label><select id="monthSel"></select></div>
       </div>
       <p class="summary" id="summary"></p>
 
@@ -159,12 +160,12 @@
         <div class="card"><h2>True conversion %</h2><div class="hint">Up front + monthly plans ÷ reports of findings. Dashed line = <span class="tgt"></span> target.</div><div class="chart" id="cConv"></div></div>
         <div class="card"><h2>Drop-out rate %</h2><div class="hint">Plan patients who dropped out ÷ (dropped out + finished). Lower is better.</div><div class="chart" id="cDrop"></div></div>
         <div class="card"><h2>Re-sign rate %</h2><div class="hint">CER + End of Year + Re-Commitment re-signs ÷ reports given.</div><div class="chart" id="cRes"></div></div>
-        <div class="card"><h2>New plans vs pay as you go</h2><div class="hint">Count each month. Green = true conversions, grey = PAYG.</div><div class="chart" id="cMix"></div></div>
+        <div class="card"><h2>New plans vs pay as you go</h2><div class="hint">Count each period. Green = true conversions, grey = PAYG.</div><div class="chart" id="cMix"></div></div>
       </div>
 
       <div class="card">
-        <h2>Month by month</h2>
-        <div class="hint">Click a month to edit it.</div>
+        <h2 id="tableTitle">Week by week</h2>
+        <div class="hint">Click a week to edit it.</div>
         <div class="tablewrap"><table id="monthTable"></table></div>
       </div>
 
@@ -176,11 +177,12 @@
       <details>
         <summary>How each number is worked out</summary>
         <dl>
-          <dt>True conversion %</dt><dd>Patients who paid up front or signed a monthly payment plan, divided by reports of findings given that month. Pay-as-you-go patients are never counted as conversions.</dd>
+          <dt>True conversion %</dt><dd>Patients who paid up front or signed a monthly payment plan, divided by reports of findings given that week or month. Pay-as-you-go patients are never counted as conversions.</dd>
           <dt>Care plan drop-out rate</dt><dd>Plan patients who stopped or cancelled before finishing, divided by all plan patients who either finished or dropped out that month. Retention is 100% minus this.</dd>
           <dt>Re-sign rate</dt><dd>CER, End of Year and Re-Commitment reports added together: patients who signed on again, divided by those reports given.</dd>
           <dt>PAYG retention</dt><dd>Pay-as-you-go patients who finished their recommended visits, divided by PAYG patients who finished or stopped coming. Shows how well the care and education message is landing.</dd>
-          <dt>Change arrows</dt><dd>Compared with the previous month entered for the same clinic, in percentage points.</dd>
+          <dt>Weeks and months</dt><dd>Stats are entered weekly (week ending Friday). Month totals add up every week that ends in that month, then work out the rates, the same way as the old stats sheet.</dd>
+          <dt>Change arrows</dt><dd>Compared with the previous week (or month) entered for the same clinic, in percentage points.</dd>
         </dl>
       </details>
     </div>
@@ -188,12 +190,12 @@
     <!-- ENTRY -->
     <div id="tab-entry" class="hidden">
       <div class="card">
-        <h2>Enter monthly stats</h2>
-        <div class="hint">Pick the clinic and month. If that month was already entered, its numbers load so you can correct them. Leave a box empty or 0 if nothing happened.</div>
+        <h2>Enter weekly stats</h2>
+        <div class="hint">Do this at the end of each week. Pick the clinic and the week (any day Monday to Friday works, it snaps to that Friday; a weekend counts as the week just finished). If the week was already entered, its numbers load so you can correct them. Leave a box empty or 0 if nothing happened. Monthly totals add up from the weeks automatically.</div>
         <form id="entryForm">
           <div class="fgrid">
             <div><label class="f" for="eClinic">Clinic</label><select id="eClinic" required></select></div>
-            <div><label class="f" for="eMonth">Month</label><input id="eMonth" type="month" required></div>
+            <div><label class="f" for="eMonth">Week ending (Friday)</label><input id="eMonth" type="date" required><small id="weekHint"></small></div>
           </div>
 
           <fieldset><legend>New patients</legend><div class="fgrid">
@@ -207,12 +209,12 @@
             <div><label class="f" for="payg">Pay as you go</label><input type="number" min="0" step="1" id="payg"><small>Tracked, but NOT a conversion</small></div>
           </div></fieldset>
 
-          <fieldset><legend>Care plan patients this month</legend><div class="fgrid">
+          <fieldset><legend>Care plan patients this week</legend><div class="fgrid">
             <div><label class="f" for="plan_completed">Finished their plan</label><input type="number" min="0" step="1" id="plan_completed"></div>
             <div><label class="f" for="plan_cancelled">Dropped out / cancelled</label><input type="number" min="0" step="1" id="plan_cancelled"><small>Stopped coming before the plan ended</small></div>
           </div></fieldset>
 
-          <fieldset><legend>Pay-as-you-go patients this month</legend><div class="fgrid">
+          <fieldset><legend>Pay-as-you-go patients this week</legend><div class="fgrid">
             <div><label class="f" for="payg_completed">Finished recommended visits</label><input type="number" min="0" step="1" id="payg_completed"></div>
             <div><label class="f" for="payg_dropped">Stopped coming early</label><input type="number" min="0" step="1" id="payg_dropped"></div>
           </div></fieldset>
@@ -226,11 +228,11 @@
             <div><label class="f" for="rc_signed">Re-Commitment re-signed</label><input type="number" min="0" step="1" id="rc_signed"></div>
           </div></fieldset>
 
-          <label class="f" for="notes">Notes for the month (optional)</label>
+          <label class="f" for="notes">Notes for the week (optional)</label>
           <textarea id="notes" rows="3" placeholder="Anything that explains the numbers: holidays, a campaign, staff away…"></textarea>
 
           <div class="live" id="livePreview"></div>
-          <button class="btn full" type="submit" style="max-width:260px">Save month</button>
+          <button class="btn full" type="submit" style="max-width:260px">Save week</button>
           <div class="ok-msg" id="saveMsg"></div><div class="err" id="saveErr"></div>
         </form>
       </div>
@@ -288,18 +290,18 @@
       const { error } = await sb.from('clinics').insert(c); if(error) throw error;
     },
     async stats(){
-      if(!LIVE) return demo.get('stats', []);
-      const { data, error } = await sb.from('monthly_stats').select('*').order('month'); if(error) throw error; return data;
+      if(!LIVE) return demo.get('wstats', []);
+      const { data, error } = await sb.from('weekly_stats').select('*').order('week_ending'); if(error) throw error; return data;
     },
     async saveStats(row){
-      if(!LIVE){ const l = demo.get('stats', []).filter(r => !(r.clinic_id===row.clinic_id && r.month===row.month)); l.push(row); demo.put('stats', l); return; }
-      const { error } = await sb.from('monthly_stats').upsert(row, { onConflict: 'clinic_id,month' }); if(error) throw error;
+      if(!LIVE){ const l = demo.get('wstats', []).filter(r => !(r.clinic_id===row.clinic_id && r.week_ending===row.week_ending)); l.push(row); demo.put('wstats', l); return; }
+      const { error } = await sb.from('weekly_stats').upsert(row, { onConflict: 'clinic_id,week_ending' }); if(error) throw error;
     }
   };
 
   // ---------- state ----------
   let clinics = [], stats = [], user = null;
-  const st = { clinic: null, month: null };
+  const st = { clinic: null, month: null, view: 'week' };
 
   // ---------- helpers ----------
   const n = (v) => (v === null || v === undefined || v === '' || isNaN(+v)) ? 0 : +v;
@@ -307,6 +309,11 @@
   const fmtPct = (v) => v === null ? '—' : (Number.isInteger(v) ? v : v.toFixed(1)) + '%';
   const monthLabel = (m, short) => { const [y, mo] = m.split('-').map(Number); return new Date(Date.UTC(y, mo-1, 1)).toLocaleDateString('en-AU', { month: short ? 'short' : 'long', year: 'numeric', timeZone: 'UTC' }); };
   const monthKey = (d) => String(d).slice(0, 7);
+  const dayKey = (d) => String(d).slice(0, 10);
+  const weekLabel = (d, short) => { const [y, mo, da] = d.split('-').map(Number); const t = new Date(Date.UTC(y, mo-1, da)); return (short ? '' : 'Week ending ') + t.toLocaleDateString('en-AU', short ? { day: 'numeric', month: 'short', timeZone: 'UTC' } : { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); };
+  const label = (p, short) => p.length === 7 ? monthLabel(p, short) : weekLabel(p, short);
+  const unitWord = () => st.view === 'week' ? 'week' : 'month';
+  const fridayOf = (iso) => { const [y, mo, da] = iso.split('-').map(Number); const t = new Date(Date.UTC(y, mo-1, da)); const wd = t.getUTCDay(); t.setUTCDate(t.getUTCDate() + (wd === 6 ? -1 : wd === 0 ? -2 : 5 - wd)); return t.toISOString().slice(0, 10); };
   const el = (tag, props, ...kids) => { const e = document.createElement(tag); if(props) for(const [k,v] of Object.entries(props)){ if(k==='class') e.className=v; else if(k==='text') e.textContent=v; else if(k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v); } for(const c of kids) if(c!=null) e.append(c); return e; };
 
   function metrics(r){
@@ -314,7 +321,7 @@
     const resOff = n(r.cer_offered) + n(r.eoy_offered) + n(r.rc_offered);
     const resSig = n(r.cer_signed) + n(r.eoy_signed) + n(r.rc_signed);
     return {
-      ...r, month: monthKey(r.month), trueConv, resOff, resSig,
+      ...r, month: r.period, trueConv, resOff, resSig,
       conv: pct(trueConv, n(r.rof)),
       drop: pct(n(r.plan_cancelled), n(r.plan_cancelled) + n(r.plan_completed)),
       res: pct(resSig, resOff),
@@ -322,7 +329,13 @@
       paygShare: pct(n(r.payg), trueConv + n(r.payg))
     };
   }
-  const rowsFor = (cid) => stats.filter(r => r.clinic_id === cid).map(metrics).sort((a,b) => a.month.localeCompare(b.month));
+  const weeksFor = (cid) => stats.filter(r => r.clinic_id === cid).map(r => metrics({ ...r, period: dayKey(r.week_ending) })).sort((a,b) => a.month.localeCompare(b.month));
+  function monthsFor(cid){
+    const g = new Map();
+    stats.filter(r => r.clinic_id === cid).forEach(r => { const k = monthKey(r.week_ending); const a = g.get(k) || { clinic_id: cid, period: k, weeks: 0 }; FIELDS.forEach(f => a[f] = n(a[f]) + n(r[f])); a.weeks++; g.set(k, a); });
+    return [...g.values()].map(metrics).sort((a,b) => a.month.localeCompare(b.month));
+  }
+  const rowsFor = (cid, view) => (view || st.view) === 'week' ? weeksFor(cid) : monthsFor(cid);
 
   // ---------- auth flow ----------
   async function boot(){
@@ -373,21 +386,25 @@
     fillClinicSelect($('eClinic'), $('eClinic').value || st.clinic);
     const rows = rowsFor(st.clinic);
     if(!st.month || !rows.some(r => r.month === st.month)) st.month = rows.length ? rows[rows.length-1].month : null;
-    $('monthSel').replaceChildren(...rows.slice().reverse().map(r => new Option(monthLabel(r.month), r.month)));
+    $('periodLbl').textContent = st.view === 'week' ? 'Week' : 'Month';
+    $('viewSel').value = st.view;
+    $('tableTitle').textContent = st.view === 'week' ? 'Week by week' : 'Month by month (added up from weeks)';
+    $('monthSel').replaceChildren(...rows.slice().reverse().map(r => new Option(label(r.month), r.month)));
     if(st.month) $('monthSel').value = st.month;
     $('monthSel').disabled = !rows.length;
   }
   $('clinicSel').addEventListener('change', () => { st.clinic = $('clinicSel').value; st.month = null; renderSelectors(); renderDash(); });
   $('monthSel').addEventListener('change', () => { st.month = $('monthSel').value; renderDash(); });
+  $('viewSel').addEventListener('change', () => { const prev = st.month; st.view = $('viewSel').value; st.month = null; if(prev && st.view === 'month') st.month = prev.slice(0, 7); else if(prev){ const w = weeksFor(st.clinic).filter(r => r.month.slice(0, 7) === prev.slice(0, 7)); if(w.length) st.month = w[w.length-1].month; } renderSelectors(); renderDash(); });
 
   function setDelta(id, cur, prev, lowerIsBetter, unit){
     const e = $(id); e.className = 'delta';
     if(cur === null || prev === null || prev === undefined){ e.textContent = ''; return; }
     const d = Math.round((cur - prev) * 10) / 10;
-    if(d === 0){ e.textContent = 'No change on last month'; e.classList.add('flat'); return; }
+    if(d === 0){ e.textContent = 'No change on last ' + unitWord(); e.classList.add('flat'); return; }
     const good = lowerIsBetter ? d < 0 : d > 0;
     e.classList.add(good ? 'good' : 'bad');
-    e.textContent = (d > 0 ? '▲ ' : '▼ ') + Math.abs(d) + (unit || ' pts') + ' vs last month';
+    e.textContent = (d > 0 ? '▲ ' : '▼ ') + Math.abs(d) + (unit ?? ' pts') + ' vs last ' + unitWord();
   }
 
   function renderDash(){
@@ -401,7 +418,7 @@
     if(!r){
       ids.forEach(id => { $(id).textContent = '—'; $(id+'Sub').textContent = ''; $(id+'Delta').textContent = ''; });
       $('tConvTarget').textContent = ''; $('tConvTarget').className = 'target';
-      $('summary').replaceChildren('No months entered for ', el('b', { text: clinic.name }), ' yet. Use ', el('button', { class: 'linkbtn', type: 'button', text: 'Enter monthly stats', onclick: () => showTab('entry') }), ' to add the first one.');
+      $('summary').replaceChildren('No weeks entered for ', el('b', { text: clinic.name }), ' yet. Use ', el('button', { class: 'linkbtn', type: 'button', text: 'Enter weekly stats', onclick: () => showTab('entry') }), ' to add the first one.');
     } else {
       $('tConv').textContent = fmtPct(r.conv);
       $('tConvSub').textContent = r.trueConv + ' of ' + n(r.rof) + ' reports (' + n(r.conv_upfront) + ' up front, ' + n(r.conv_monthly) + ' monthly)';
@@ -422,7 +439,7 @@
       $('tPaygSub').textContent = (r.paygShare !== null ? fmtPct(r.paygShare) + ' of new starts' : 'No new starts') + (r.paygRet !== null ? ' · PAYG retention ' + fmtPct(r.paygRet) : '');
       setDelta('tPaygDelta', n(r.payg), p ? n(p.payg) : null, true, '');
 
-      const parts = [clinic.name + ' in ' + monthLabel(r.month) + ': ', el('b', { text: fmtPct(r.conv) }), ' true conversion, ', el('b', { text: fmtPct(r.drop) }), ' drop-out and ', el('b', { text: fmtPct(r.res) }), ' re-signed.'];
+      const parts = [clinic.name + (st.view === 'week' ? ', ' + label(r.month).replace('Week ending', 'week ending') : ' in ' + label(r.month) + (r.weeks ? ' (' + r.weeks + (r.weeks === 1 ? ' week' : ' weeks') + ' entered)' : '')) + ': ', el('b', { text: fmtPct(r.conv) }), ' true conversion, ', el('b', { text: fmtPct(r.drop) }), ' drop-out and ', el('b', { text: fmtPct(r.res) }), ' re-signed.'];
       if(r.conv !== null) parts.push(r.conv >= TARGET_CONV ? ' Conversion is on target.' : ' Conversion is below the ' + TARGET_CONV + '% target.');
       $('summary').replaceChildren(...parts);
     }
@@ -440,14 +457,14 @@
   const sv = (tag, attrs) => { const e = document.createElementNS(NS, tag); for(const [k,v] of Object.entries(attrs||{})) e.setAttribute(k, v); return e; };
   function chartFrame(box, rows){
     box.replaceChildren();
-    if(!rows.length){ box.append(el('div', { class: 'empty', text: 'No months entered yet.' })); return null; }
+    if(!rows.length){ box.append(el('div', { class: 'empty', text: 'Nothing entered yet.' })); return null; }
     const W = Math.max(box.clientWidth || 300, 240), H = 190, m = { l: 38, r: 12, t: 22, b: 26 };
     const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img' });
     const tip = el('div', { class: 'tip hidden' });
     box.append(svg, tip);
     const step = (W - m.l - m.r) / Math.max(rows.length, 1);
     const x = (i) => m.l + step * i + step / 2;
-    rows.forEach((r, i) => { if(rows.length <= 6 || i % Math.ceil(rows.length / 6) === 0 || i === rows.length - 1){ const t = sv('text', { x: x(i), y: H - 8, 'text-anchor': 'middle', 'font-size': 11, fill: '#6c6f62' }); t.textContent = monthLabel(rows[i].month, true); svg.append(t); } });
+    rows.forEach((r, i) => { if(rows.length <= 6 || i % Math.ceil(rows.length / 6) === 0 || i === rows.length - 1){ const t = sv('text', { x: x(i), y: H - 8, 'text-anchor': 'middle', 'font-size': 11, fill: '#6c6f62' }); t.textContent = label(rows[i].month, true); svg.append(t); } });
     return { svg, tip, W, H, m, x, step };
   }
   function showTip(f, html, px, py){ f.tip.replaceChildren(...html); f.tip.classList.remove('hidden'); const bw = f.tip.offsetWidth; f.tip.style.left = Math.min(Math.max(px - bw/2, 0), f.W - bw) + 'px'; f.tip.style.top = Math.max(py - 44, 0) + 'px'; }
@@ -467,7 +484,7 @@
       const v = r[key]; if(v === null) return;
       const c = sv('circle', { cx: x(i), cy: y(v), r: 4.5, fill: '#5b6b3a', stroke: '#fff', 'stroke-width': 1.5 });
       const hit = sv('rect', { x: x(i) - f.step/2, y: 0, width: f.step, height: H, fill: 'transparent' });
-      const show = () => showTip(f, [el('b', { text: monthLabel(r.month) }), document.createElement('br'), fmtPct(v)], x(i) / W * box.clientWidth, y(v) / H * 190);
+      const show = () => showTip(f, [el('b', { text: label(r.month) }), document.createElement('br'), fmtPct(v)], x(i) / W * box.clientWidth, y(v) / H * 190);
       hit.addEventListener('mouseenter', show); hit.addEventListener('click', show);
       hit.addEventListener('mouseleave', () => f.tip.classList.add('hidden'));
       svg.append(c, hit);
@@ -482,13 +499,13 @@
     const ticks = maxV <= 5 ? d3range(maxV) : [0, Math.round(maxV/2), maxV];
     ticks.forEach(g => { svg.append(sv('line', { x1: m.l, x2: W - m.r, y1: y(g), y2: y(g), stroke: '#ece7d8' })); const t = sv('text', { x: m.l - 6, y: y(g) + 4, 'text-anchor': 'end', 'font-size': 11, fill: '#6c6f62' }); t.textContent = g; svg.append(t); });
     const bw = Math.min(18, step / 3);
-    svg.setAttribute('aria-label', 'True conversions and pay-as-you-go starts per month');
+    svg.setAttribute('aria-label', 'True conversions and pay-as-you-go starts per period');
     rows.forEach((r, i) => {
       const a = r.trueConv, b = n(r.payg);
       svg.append(sv('rect', { x: x(i) - bw - 1, y: y(a), width: bw, height: Math.max(H - m.b - y(a), 0), fill: '#5b6b3a', rx: 2 }));
       svg.append(sv('rect', { x: x(i) + 1, y: y(b), width: bw, height: Math.max(H - m.b - y(b), 0), fill: '#b9b6a6', rx: 2 }));
       const hit = sv('rect', { x: x(i) - step/2, y: 0, width: step, height: H, fill: 'transparent' });
-      const show = () => showTip(f, [el('b', { text: monthLabel(r.month) }), document.createElement('br'), a + ' true conversions, ' + b + ' PAYG'], x(i) / W * box.clientWidth, y(Math.max(a, b)) / H * 190);
+      const show = () => showTip(f, [el('b', { text: label(r.month) }), document.createElement('br'), a + ' true conversions, ' + b + ' PAYG'], x(i) / W * box.clientWidth, y(Math.max(a, b)) / H * 190);
       hit.addEventListener('mouseenter', show); hit.addEventListener('click', show);
       hit.addEventListener('mouseleave', () => f.tip.classList.add('hidden'));
       svg.append(hit);
@@ -500,10 +517,10 @@
   function renderMonthTable(rows){
     const t = $('monthTable'); t.replaceChildren();
     if(!rows.length){ t.append(el('tr', null, el('td', { class: 'empty', text: 'Nothing entered yet.' }))); return; }
-    t.append(el('thead', null, el('tr', null, ...['Month','New pts','Reports','True conv.','Conv %','PAYG','Drop-out %','Re-sign %','PAYG retention'].map(h => el('th', { text: h })))));
+    t.append(el('thead', null, el('tr', null, ...[st.view === 'week' ? 'Week ending' : 'Month','New pts','Reports','True conv.','Conv %','PAYG','Drop-out %','Re-sign %','PAYG retention'].map(h => el('th', { text: h })))));
     const tb = el('tbody');
     rows.slice().reverse().forEach(r => tb.append(el('tr', null,
-      el('td', null, el('button', { class: 'linkbtn', type: 'button', text: monthLabel(r.month), onclick: () => editMonth(r.clinic_id, r.month) })),
+      el('td', null, st.view === 'week' ? el('button', { class: 'linkbtn', type: 'button', text: label(r.month, true), onclick: () => editMonth(r.clinic_id, r.month) }) : el('span', { text: label(r.month) + ' (' + r.weeks + ' wk)' })),
       el('td', { text: n(r.np) }), el('td', { text: n(r.rof) }), el('td', { text: r.trueConv }), el('td', { text: fmtPct(r.conv) }),
       el('td', { text: n(r.payg) }), el('td', { text: fmtPct(r.drop) }), el('td', { text: fmtPct(r.res) }), el('td', { text: fmtPct(r.paygRet) }))));
     t.append(tb);
@@ -512,7 +529,7 @@
     const card = $('compareCard');
     if(clinics.length < 2 || !st.month){ card.classList.add('hidden'); return; }
     card.classList.remove('hidden');
-    $('compareMonth').textContent = monthLabel(st.month);
+    $('compareMonth').textContent = label(st.month).replace('Week ending', 'week ending');
     const t = $('compareTable'); t.replaceChildren();
     t.append(el('thead', null, el('tr', null, ...['Clinic','Reports','True conv.','Conv %','PAYG','Drop-out %','Re-sign %'].map(h => el('th', { text: h })))));
     const tb = el('tbody');
@@ -525,45 +542,47 @@
   }
   function renderClinics(){
     const t = $('clinicTable'); t.replaceChildren();
-    t.append(el('thead', null, el('tr', null, ...['Clinic','Chiropractor','Months entered','Latest month'].map(h => el('th', { text: h })))));
+    t.append(el('thead', null, el('tr', null, ...['Clinic','Chiropractor','Weeks entered','Latest week'].map(h => el('th', { text: h })))));
     const tb = el('tbody');
-    clinics.forEach(c => { const rows = rowsFor(c.id); tb.append(el('tr', null, el('td', { text: c.name }), el('td', { text: c.associate || '' }), el('td', { text: rows.length }), el('td', { text: rows.length ? monthLabel(rows[rows.length-1].month) : '—' }))); });
+    clinics.forEach(c => { const rows = weeksFor(c.id); tb.append(el('tr', null, el('td', { text: c.name }), el('td', { text: c.associate || '' }), el('td', { text: rows.length }), el('td', { text: rows.length ? label(rows[rows.length-1].month) : '—' }))); });
     t.append(tb);
   }
 
   // ---------- entry form ----------
-  function thisMonth(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
-  function resetEntryForm(){ if(!$('eMonth').value) $('eMonth').value = thisMonth(); if(!$('eClinic').value && st.clinic) $('eClinic').value = st.clinic; loadEntry(); }
+  function thisWeek(){ const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 2) % 7)); return fridayOf(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')); }
+  function resetEntryForm(){ if(!$('eMonth').value) $('eMonth').value = thisWeek(); if(!$('eClinic').value && st.clinic) $('eClinic').value = st.clinic; loadEntry(); }
   function loadEntry(){
     const cid = $('eClinic').value, m = $('eMonth').value;
-    const r = stats.find(x => x.clinic_id === cid && monthKey(x.month) === m);
+    const r = stats.find(x => x.clinic_id === cid && dayKey(x.week_ending) === m);
+    $('weekHint').textContent = m ? weekLabel(m) : '';
     FIELDS.forEach(k => { $(k).value = r && r[k] !== null && r[k] !== undefined ? r[k] : ''; });
     $('notes').value = r && r.notes ? r.notes : '';
-    $('saveMsg').textContent = r ? 'This month was already entered. Change any number and save to update it.' : '';
+    $('saveMsg').textContent = r ? 'This week was already entered. Change any number and save to update it.' : '';
     $('saveErr').textContent = '';
     preview();
   }
   function editMonth(cid, m){ $('eClinic').value = cid; $('eMonth').value = m; showTab('entry'); loadEntry(); }
   $('eClinic').addEventListener('change', loadEntry);
-  $('eMonth').addEventListener('change', () => { if($('eMonth').validity.valid && $('eMonth').value) loadEntry(); });
+  $('eMonth').addEventListener('change', () => { const v = $('eMonth').value; if(!v || !$('eMonth').validity.valid || +v.slice(0, 4) < 2000) return; const f = fridayOf(v); if(f !== v) $('eMonth').value = f; loadEntry(); });
   FIELDS.forEach(k => $(k).addEventListener('input', preview));
-  function formRow(){ const r = { clinic_id: $('eClinic').value, month: $('eMonth').value + '-01', notes: $('notes').value.trim() || null }; FIELDS.forEach(k => { r[k] = $(k).value === '' ? 0 : Math.max(0, Math.round(+$(k).value)); }); return r; }
+  function formRow(){ const r = { clinic_id: $('eClinic').value, week_ending: $('eMonth').value, notes: $('notes').value.trim() || null }; FIELDS.forEach(k => { r[k] = $(k).value === '' ? 0 : Math.max(0, Math.round(+$(k).value)); }); return r; }
   function preview(){
-    const mm = metrics(formRow());
-    $('livePreview').replaceChildren('This month works out to: ', el('b', { text: fmtPct(mm.conv) }), ' true conversion · ', el('b', { text: fmtPct(mm.drop) }), ' drop-out · ', el('b', { text: fmtPct(mm.res) }), ' re-sign · ', el('b', { text: String(mm.payg) }), ' PAYG.');
+    const mm = metrics({ ...formRow(), period: $('eMonth').value || '' });
+    $('livePreview').replaceChildren('This week works out to: ', el('b', { text: fmtPct(mm.conv) }), ' true conversion · ', el('b', { text: fmtPct(mm.drop) }), ' drop-out · ', el('b', { text: fmtPct(mm.res) }), ' re-sign · ', el('b', { text: String(mm.payg) }), ' PAYG.');
   }
   $('entryForm').addEventListener('submit', async (e) => {
     e.preventDefault(); $('saveMsg').textContent = ''; $('saveErr').textContent = '';
     const row = formRow();
-    if(!row.clinic_id || !/^\d{4}-\d{2}-01$/.test(row.month)){ $('saveErr').textContent = 'Pick a clinic and a month first.'; return; }
+    if(!row.clinic_id || !/^\d{4}-\d{2}-\d{2}$/.test(row.week_ending)){ $('saveErr').textContent = 'Pick a clinic and a week first.'; return; }
+    row.week_ending = fridayOf(row.week_ending);
     const bad = [];
     if(row.conv_upfront + row.conv_monthly + row.payg > row.rof && row.rof > 0) bad.push('more patients started care than reports given');
     if(row.cer_signed > row.cer_offered || row.eoy_signed > row.eoy_offered || row.rc_signed > row.rc_offered) bad.push('more re-signs than reports given');
     row.updated_by = user && user.email ? user.email : null;
     try {
       await api.saveStats(row);
-      $('saveMsg').textContent = 'Saved ' + monthLabel(row.month.slice(0, 7)) + '.' + (bad.length ? ' Heads up: ' + bad.join(' and ') + '. Double-check if that looks wrong.' : '');
-      st.clinic = row.clinic_id; st.month = row.month.slice(0, 7);
+      $('saveMsg').textContent = 'Saved ' + weekLabel(row.week_ending).replace('Week ending', 'week ending') + '.' + (bad.length ? ' Heads up: ' + bad.join(' and ') + '. Double-check if that looks wrong.' : '');
+      st.clinic = row.clinic_id; st.view = 'week'; st.month = row.week_ending;
       await reload();
     } catch(err){ $('saveErr').textContent = 'Not saved: ' + (err.message || err); }
   });
