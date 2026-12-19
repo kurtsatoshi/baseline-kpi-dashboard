@@ -123,7 +123,7 @@
     <div id="tab-dash">
       <div class="controls">
         <div><label class="f" for="clinicSel">Clinic</label><select id="clinicSel"></select></div>
-        <div><label class="f" for="viewSel">View</label><select id="viewSel"><option value="week">Week by week</option><option value="month">Month totals</option></select></div>
+        <div><label class="f" for="viewSel">View</label><select id="viewSel"><option value="week">Week by week</option><option value="month">Month totals</option><option value="quarter">Quarter totals</option></select></div>
         <div><label class="f" for="monthSel" id="periodLbl">Week</label><select id="monthSel"></select></div>
       </div>
       <p class="summary" id="summary"></p>
@@ -189,8 +189,8 @@
           <dt>Care plan drop-out rate</dt><dd>Plan patients who stopped or cancelled before finishing, divided by all plan patients who either finished or dropped out that month. Retention is 100% minus this.</dd>
           <dt>Re-sign rate</dt><dd>CER, End of Year and Re-Commitment reports added together: patients who signed on again, divided by those reports given.</dd>
           <dt>PAYG retention</dt><dd>Pay-as-you-go patients who finished their recommended visits, divided by PAYG patients who finished or stopped coming. Shows how well the care and education message is landing.</dd>
-          <dt>Weeks and months</dt><dd>Stats are entered weekly (week ending Friday). Month totals add up every week that ends in that month, then work out the rates, the same way as the old stats sheet.</dd>
-          <dt>Change arrows</dt><dd>Compared with the previous week (or month) entered for the same clinic, in percentage points.</dd>
+          <dt>Weeks, months and quarters</dt><dd>Stats are entered weekly (week ending Friday). Month totals add up every week that ends in that month, and quarter totals every week that ends in that quarter (Q1 = Jan–Mar), then work out the rates from those totals, the same way as the old stats sheet.</dd>
+          <dt>Change arrows</dt><dd>Compared with the previous week, month or quarter entered for the same clinic, in percentage points.</dd>
         </dl>
       </details>
     </div>
@@ -319,8 +319,11 @@
   const monthKey = (d) => String(d).slice(0, 7);
   const dayKey = (d) => String(d).slice(0, 10);
   const weekLabel = (d, short) => { const [y, mo, da] = d.split('-').map(Number); const t = new Date(Date.UTC(y, mo-1, da)); return (short ? '' : 'Week ending ') + t.toLocaleDateString('en-AU', short ? { day: 'numeric', month: 'short', timeZone: 'UTC' } : { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); };
-  const label = (p, short) => p.length === 7 ? monthLabel(p, short) : weekLabel(p, short);
-  const unitWord = () => st.view === 'week' ? 'week' : 'month';
+  const quarterKey = (d) => { const s = String(d); return s.slice(0, 4) + '-Q' + Math.ceil(+s.slice(5, 7) / 3); };
+  const QM = ['Jan–Mar', 'Apr–Jun', 'Jul–Sep', 'Oct–Dec'];
+  const quarterLabel = (p, short) => { const y = p.slice(0, 4), q = +p.slice(6); return short ? 'Q' + q + ' ' + y.slice(2) : 'Q' + q + ' ' + y + ' (' + QM[q-1] + ')'; };
+  const label = (p, short) => p.includes('Q') ? quarterLabel(p, short) : p.length === 7 ? monthLabel(p, short) : weekLabel(p, short);
+  const unitWord = () => st.view;
   const fridayOf = (iso) => { const [y, mo, da] = iso.split('-').map(Number); const t = new Date(Date.UTC(y, mo-1, da)); const wd = t.getUTCDay(); t.setUTCDate(t.getUTCDate() + (wd === 6 ? -1 : wd === 0 ? -2 : 5 - wd)); return t.toISOString().slice(0, 10); };
   const el = (tag, props, ...kids) => { const e = document.createElement(tag); if(props) for(const [k,v] of Object.entries(props)){ if(k==='class') e.className=v; else if(k==='text') e.textContent=v; else if(k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v); } for(const c of kids) if(c!=null) e.append(c); return e; };
 
@@ -339,12 +342,12 @@
     };
   }
   const weeksFor = (cid) => stats.filter(r => r.clinic_id === cid).map(r => metrics({ ...r, period: dayKey(r.week_ending) })).sort((a,b) => a.month.localeCompare(b.month));
-  function monthsFor(cid){
+  function monthsFor(cid, keyFn){
     const g = new Map();
-    stats.filter(r => r.clinic_id === cid).forEach(r => { const k = monthKey(r.week_ending); const a = g.get(k) || { clinic_id: cid, period: k, weeks: 0 }; FIELDS.forEach(f => a[f] = n(a[f]) + n(r[f])); a.weeks++; g.set(k, a); });
+    stats.filter(r => r.clinic_id === cid).forEach(r => { const k = (keyFn || monthKey)(r.week_ending); const a = g.get(k) || { clinic_id: cid, period: k, weeks: 0 }; FIELDS.forEach(f => a[f] = n(a[f]) + n(r[f])); a.weeks++; g.set(k, a); });
     return [...g.values()].map(metrics).sort((a,b) => a.month.localeCompare(b.month));
   }
-  const rowsFor = (cid, view) => (view || st.view) === 'week' ? weeksFor(cid) : monthsFor(cid);
+  const rowsFor = (cid, view) => { const v = view || st.view; return v === 'week' ? weeksFor(cid) : v === 'quarter' ? monthsFor(cid, quarterKey) : monthsFor(cid); };
 
   // ---------- auth flow ----------
   async function boot(){
@@ -395,16 +398,16 @@
     fillClinicSelect($('eClinic'), $('eClinic').value || st.clinic);
     const rows = rowsFor(st.clinic);
     if(!st.month || !rows.some(r => r.month === st.month)) st.month = rows.length ? rows[rows.length-1].month : null;
-    $('periodLbl').textContent = st.view === 'week' ? 'Week' : 'Month';
+    $('periodLbl').textContent = { week: 'Week', month: 'Month', quarter: 'Quarter' }[st.view];
     $('viewSel').value = st.view;
-    $('tableTitle').textContent = st.view === 'week' ? 'Week by week' : 'Month by month (added up from weeks)';
+    $('tableTitle').textContent = { week: 'Week by week', month: 'Month by month (added up from weeks)', quarter: 'Quarter by quarter (added up from weeks)' }[st.view];
     $('monthSel').replaceChildren(...rows.slice().reverse().map(r => new Option(label(r.month), r.month)));
     if(st.month) $('monthSel').value = st.month;
     $('monthSel').disabled = !rows.length;
   }
   $('clinicSel').addEventListener('change', () => { st.clinic = $('clinicSel').value; st.month = null; renderSelectors(); renderDash(); });
   $('monthSel').addEventListener('change', () => { st.month = $('monthSel').value; renderDash(); });
-  $('viewSel').addEventListener('change', () => { const prev = st.month; st.view = $('viewSel').value; st.month = null; if(prev && st.view === 'month') st.month = prev.slice(0, 7); else if(prev){ const w = weeksFor(st.clinic).filter(r => r.month.slice(0, 7) === prev.slice(0, 7)); if(w.length) st.month = w[w.length-1].month; } renderSelectors(); renderDash(); });
+  $('viewSel').addEventListener('change', () => { const prev = st.month; st.view = $('viewSel').value; st.month = null; if(prev && !prev.includes('Q')){ if(st.view === 'month') st.month = prev.slice(0, 7); else if(st.view === 'quarter') st.month = quarterKey(prev); else { const w = weeksFor(st.clinic).filter(r => r.month.slice(0, 7) === prev.slice(0, 7)); if(w.length) st.month = w[w.length-1].month; } } else if(prev && st.view !== 'quarter'){ const w = rowsFor(st.clinic).filter(r => quarterKey(r.month.length === 7 ? r.month + '-01' : r.month) === prev); if(w.length) st.month = w[w.length-1].month; } renderSelectors(); renderDash(); });
 
   function setDelta(id, cur, prev, lowerIsBetter, unit){
     const e = $(id); e.className = 'delta';
@@ -530,7 +533,7 @@
   function renderMonthTable(rows){
     const t = $('monthTable'); t.replaceChildren();
     if(!rows.length){ t.append(el('tr', null, el('td', { class: 'empty', text: 'Nothing entered yet.' }))); return; }
-    t.append(el('thead', null, el('tr', null, ...[st.view === 'week' ? 'Week ending' : 'Month','New pts','Reports','NP→ROF %','True conv.','Conv %','PAYG','Drop-out %','Re-sign %','PAYG retention'].map(h => el('th', { text: h })))));
+    t.append(el('thead', null, el('tr', null, ...[{ week: 'Week ending', month: 'Month', quarter: 'Quarter' }[st.view],'New pts','Reports','NP→ROF %','True conv.','Conv %','PAYG','Drop-out %','Re-sign %','PAYG retention'].map(h => el('th', { text: h })))));
     const tb = el('tbody');
     rows.slice().reverse().forEach(r => tb.append(el('tr', null,
       el('td', null, st.view === 'week' ? el('button', { class: 'linkbtn', type: 'button', text: label(r.month, true), onclick: () => editMonth(r.clinic_id, r.month) }) : el('span', { text: label(r.month) + ' (' + r.weeks + ' wk)' })),
