@@ -440,7 +440,7 @@
   // ---------- rendering ----------
   function renderAll(){ renderSelectors(); renderDash(); renderClinics(); }
   function fillClinicSelect(sel, value){
-    sel.replaceChildren(...clinics.map(c => new Option(c.name + (c.associate ? ' (' + c.associate + ')' : ''), c.id)));
+    sel.replaceChildren(...clinics.map(c => new Option(c.name, c.id)));
     if(value) sel.value = value;
   }
   function renderSelectors(){
@@ -601,7 +601,7 @@
     const tb = el('tbody');
     clinics.forEach(c => {
       const r = rowsFor(c.id).find(x => x.month === st.month);
-      tb.append(el('tr', null, el('td', { text: c.name + (c.associate ? ' (' + c.associate + ')' : '') }),
+      tb.append(el('tr', null, el('td', { text: c.name }),
         ...(r ? [n(r.np), fmtPct(r.npr), n(r.rof), r.trueConv, fmtPct(r.conv), n(r.payg), fmtPct(r.drop), fmtPct(r.res)] : ['—','—','—','—','—','—','—','—']).map(v => el('td', { text: v }))));
     });
     t.append(tb);
