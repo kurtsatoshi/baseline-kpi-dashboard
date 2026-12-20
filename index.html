@@ -80,6 +80,9 @@
   .fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 14px}
   .fgrid small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
   .live{background:var(--olive-soft);border-radius:8px;padding:10px 12px;font-size:14px;margin-top:8px}
+  .help h3{font-family:inherit;font-size:16px;font-weight:600;color:var(--olive-dark);margin:22px 0 6px}
+  .help dt{font-weight:600;margin-top:10px} .help dd{margin:2px 0 0;color:var(--muted)}
+  .help ol,.help ul{padding-left:22px;margin:6px 0} .help li{margin:4px 0} .help p{margin:8px 0}
   details{margin-top:14px}
   summary{cursor:pointer;color:var(--olive-dark);font-weight:600}
   details dl{margin:10px 0 0} details dt{font-weight:600;margin-top:10px} details dd{margin:2px 0 0;color:var(--muted)}
@@ -117,6 +120,7 @@
       <button class="active" data-tab="dash" type="button">Dashboard</button>
       <button data-tab="entry" type="button">Enter weekly stats</button>
       <button data-tab="clinics" type="button">Clinics</button>
+      <button data-tab="help" type="button">Help</button>
     </nav>
 
     <!-- DASHBOARD -->
@@ -243,6 +247,52 @@
           <button class="btn full" type="submit" style="max-width:260px">Save week</button>
           <div class="ok-msg" id="saveMsg"></div><div class="err" id="saveErr"></div>
         </form>
+      </div>
+    </div>
+
+    <!-- HELP -->
+    <div id="tab-help" class="hidden">
+      <div class="card help">
+        <h2>How to use this dashboard</h2>
+        <div class="hint">A quick guide for entering your stats each week and reading the numbers.</div>
+
+        <h3>Every Friday (takes about 5 minutes)</h3>
+        <ol>
+          <li>Click <b>Enter weekly stats</b> at the top.</li>
+          <li>Check the clinic is right and the week shows this Friday. It picks last Friday for you automatically; if you're catching up, just pick any day in the week you want.</li>
+          <li>Fill in the boxes using your numbers for that week (Monday to Friday). Leave a box empty if the answer is zero.</li>
+          <li>Click <b>Save week</b>. You'll see "Saved" in green. That's it.</li>
+        </ol>
+        <p>Made a mistake? Pick the same week again and its numbers load back in. Fix them and save again. You can also click a week in the table on the Dashboard to edit it.</p>
+
+        <h3>What goes in each box</h3>
+        <dl>
+          <dt>New patient exams</dt><dd>How many new patients you examined this week.</dd>
+          <dt>Reports of findings given</dt><dd>How many new patients came back for their report of findings (ROF) this week.</dd>
+          <dt>Paid up front</dt><dd>Patients who paid for their whole care plan up front after their report.</dd>
+          <dt>Monthly payment plan</dt><dd>Patients who signed up to a care plan paid monthly.</dd>
+          <dt>Pay as you go</dt><dd>Patients who started care but pay visit by visit. We still track them, but they are <b>not</b> counted as a conversion.</dd>
+          <dt>Care plan patients: finished their plan</dt><dd>Plan patients who completed their care plan this week.</dd>
+          <dt>Care plan patients: dropped out / cancelled</dt><dd>Plan patients who stopped coming or cancelled before their plan ended.</dd>
+          <dt>Pay-as-you-go: finished recommended visits</dt><dd>PAYG patients who completed the visits you recommended.</dd>
+          <dt>Pay-as-you-go: stopped coming early</dt><dd>PAYG patients who stopped before finishing what you recommended.</dd>
+          <dt>CER, End of Year and Re-Commitment reports</dt><dd>For each type: how many of those reports you gave this week, and how many of those patients signed on again.</dd>
+          <dt>Notes</dt><dd>Optional. Anything that explains the week, like a public holiday or being away.</dd>
+        </dl>
+
+        <h3>Reading the dashboard</h3>
+        <ul>
+          <li><b>New patient → ROF:</b> of the new patients you examined, how many came back for their report. Higher is better.</li>
+          <li><b>True conversion:</b> of the reports you gave, how many patients paid up front or signed a monthly plan. The target is 70%.</li>
+          <li><b>Drop-out rate:</b> of the plan patients who finished or left, how many left early. Lower is better.</li>
+          <li><b>Re-sign rate:</b> of the CER, End of Year and Re-Commitment reports you gave, how many patients signed on again. Higher is better.</li>
+          <li><b>Pay as you go:</b> how many started on PAYG, and how many PAYG patients finished their recommended visits.</li>
+          <li>Green arrows mean better than last time, red means worse.</li>
+          <li>Use <b>View</b> to switch between week by week, month totals and quarter totals. Months and quarters are added up from your weeks automatically.</li>
+        </ul>
+
+        <h3>Stuck?</h3>
+        <p>If something won't save or looks wrong, sign out and back in, then try again. If it still doesn't work, message Kurt.</p>
       </div>
     </div>
 
@@ -383,7 +433,7 @@
   document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
   function showTab(t){
     document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
-    ['dash','entry','clinics'].forEach(x => $('tab-'+x).classList.toggle('hidden', x !== t));
+    ['dash','entry','clinics','help'].forEach(x => $('tab-'+x).classList.toggle('hidden', x !== t));
     if(t === 'dash') renderDash();
   }
 
