@@ -40,7 +40,7 @@
   header.top h1{font-size:22px}
   header.top .who{font-size:13px;opacity:.85;margin-right:10px}
   header.top .btn.ghost{color:#fff;border-color:rgba(255,255,255,.6);padding:6px 12px}
-  nav.tabs{display:flex;gap:4px;margin-top:4px}
+  nav.tabs{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
   nav.tabs button{background:none;border:0;color:var(--muted);padding:10px 14px;border-bottom:3px solid transparent}
   nav.tabs button.active{color:var(--olive-dark);border-bottom-color:var(--olive);font-weight:600}
   .controls{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:18px 0 6px}
@@ -83,6 +83,27 @@
   .help h3{font-family:inherit;font-size:16px;font-weight:600;color:var(--olive-dark);margin:22px 0 6px}
   .help dt{font-weight:600;margin-top:10px} .help dd{margin:2px 0 0;color:var(--muted)}
   .help ol,.help ul{padding-left:22px;margin:6px 0} .help li{margin:4px 0} .help p{margin:8px 0}
+  .tr-wrap{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:14px;margin-top:14px}
+  @media (max-width:760px){.tr-wrap{grid-template-columns:1fr}}
+  .tr-list .card{margin-top:0}
+  .tr-cat{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:14px 0 4px}
+  .tr-item{display:block;width:100%;text-align:left;background:none;border:0;border-radius:8px;padding:8px 10px;color:var(--ink)}
+  .tr-item:hover{background:var(--olive-soft)} .tr-item.on{background:var(--olive);color:#fff}
+  .tr-body{font-size:16px;line-height:1.6;margin-top:12px}
+  .tr-body h4{font-family:Georgia,serif;font-weight:400;font-size:19px;color:var(--olive-dark);margin:22px 0 6px}
+  .tr-body p{margin:8px 0;color:var(--muted)}
+  .tr-body .say{border-left:3px solid var(--olive);background:var(--olive-soft);padding:8px 12px;border-radius:0 8px 8px 0;margin:8px 0}
+  .tr-meta{font-size:12px;color:var(--muted);margin-top:4px}
+  .tr-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+  .btn.danger{background:transparent;color:var(--bad);border:1px solid var(--bad)}
+  .homelink{color:#fff;text-decoration:none}
+  .home-hi{font-size:28px;margin-top:22px}
+  .home-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;margin-top:16px}
+  .home-card{display:flex;flex-direction:column;gap:6px;background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:26px;text-decoration:none;color:var(--ink);transition:border-color .15s, transform .15s}
+  .home-card:hover,.home-card:focus-visible{border-color:var(--olive);transform:translateY(-2px)}
+  .home-card b{font-family:Georgia,serif;font-weight:400;font-size:24px;color:var(--olive-dark)}
+  .home-card span:last-child{color:var(--muted);font-size:14px}
+  .home-ico{font-size:28px}
   details{margin-top:14px}
   summary{cursor:pointer;color:var(--olive-dark);font-weight:600}
   details dl{margin:10px 0 0} details dt{font-weight:600;margin-top:10px} details dd{margin:2px 0 0;color:var(--muted)}
@@ -110,16 +131,27 @@
 <section id="app" class="hidden">
   <header class="top">
     <div class="wrap">
-      <h1>Baseline Chiro · Clinic KPIs</h1>
-      <div><span class="who" id="who"></span><button class="btn ghost" id="logout" type="button">Sign out</button></div>
+      <h1><a href="#home" class="homelink">Baseline Chiro</a></h1>
+      <div><a href="#home" class="btn ghost" id="homeBtn" style="text-decoration:none;margin-right:8px">Home</a><span class="who" id="who"></span><button class="btn ghost" id="logout" type="button">Sign out</button></div>
     </div>
   </header>
   <div class="wrap">
     <div id="demoBanner" class="banner hidden">Demo mode: data is saved only in this browser. Add your Supabase details to config.js to go live.</div>
+    <!-- HOME -->
+    <div id="page-home">
+      <h2 class="home-hi">Welcome back</h2>
+      <p class="hint" style="color:var(--muted)">Where would you like to go?</p>
+      <div class="home-grid">
+        <a class="home-card" href="#kpi"><span class="home-ico">📈</span><b>KPI Dashboard</b><span>Enter this week's stats and see conversions, drop-outs and re-signs.</span></a>
+        <a class="home-card" href="#training"><span class="home-ico">📘</span><b>Training</b><span>Scripts and training notes for the team.</span></a>
+      </div>
+    </div>
+
+    <div id="page-kpi" class="hidden">
     <nav class="tabs" role="tablist">
       <button class="active" data-tab="dash" type="button">Dashboard</button>
       <button data-tab="entry" type="button">Enter weekly stats</button>
-      <button data-tab="clinics" type="button">Clinics</button>
+            <button data-tab="clinics" type="button">Clinics</button>
       <button data-tab="help" type="button">Help</button>
     </nav>
 
@@ -260,7 +292,7 @@
 
         <h3>Every Friday (takes about 5 minutes)</h3>
         <ol>
-          <li>Click <b>Enter weekly stats</b> at the top.</li>
+          <li>From the home page open <b>KPI Dashboard</b>, then click <b>Enter weekly stats</b>.</li>
           <li>Check the clinic and your name are right, and the week shows this Friday. It picks last Friday for you automatically; if you're catching up, just pick any day in the week you want.</li>
           <li>Fill in the boxes using your numbers for that week (Monday to Friday). Leave a box empty if the answer is zero.</li>
           <li>Click <b>Save week</b>. You'll see "Saved" in green. That's it.</li>
@@ -328,6 +360,42 @@
         </form>
       </div>
     </div>
+    </div><!-- /page-kpi -->
+
+    <!-- TRAINING -->
+    <div id="page-training" class="hidden">
+      <h2 style="margin-top:18px">Training</h2>
+      <div class="controls">
+        <div style="flex:1;min-width:200px"><label class="f" for="trSearch">Search scripts</label><input id="trSearch" type="search" placeholder="e.g. report of findings, objections, re-sign"></div>
+        <div style="min-width:0"><button class="btn" type="button" id="trNew">+ New script</button></div>
+      </div>
+      <div class="tr-wrap">
+        <div class="tr-list"><div class="card"><div id="trList"></div></div></div>
+        <div>
+          <div class="card" id="trView"><div class="empty" id="trEmpty">Pick a script on the left, or click <b>+ New script</b> to add one.</div>
+            <div id="trShow" class="hidden">
+              <h2 id="trTitle"></h2><div class="tr-meta" id="trMeta"></div>
+              <div class="tr-body" id="trBody"></div>
+              <div class="tr-actions"><button class="btn ghost" type="button" id="trEdit">Edit</button><button class="btn danger" type="button" id="trDel">Delete</button></div>
+            </div>
+          </div>
+          <div class="card hidden" id="trFormCard">
+            <h2 id="trFormTitle">New script</h2>
+            <form id="trForm">
+              <div class="fgrid">
+                <div><label class="f" for="trT">Title</label><input id="trT" required placeholder="e.g. Report of findings script"></div>
+                <div><label class="f" for="trC">Section</label><input id="trC" list="trCats" placeholder="e.g. New patients"><datalist id="trCats"></datalist></div>
+              </div>
+              <label class="f" for="trB">Script</label>
+              <textarea id="trB" rows="16" placeholder="Paste or type the script here. Start a line with 4 spaces for words you say to the patient (shown highlighted). Short lines become headings."></textarea>
+              <div class="tr-actions"><button class="btn" type="submit">Save script</button><button class="btn ghost" type="button" id="trCancel">Cancel</button></div>
+              <div class="err" id="trErr"></div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
   </div>
 </section>
 
@@ -368,6 +436,19 @@
     async addPrac(pr){
       if(!LIVE){ const l = demo.get('pracs', [{ id:'abdul', clinic_id:'wagga', name:'Abdul' }]); if(l.some(x=>x.id===pr.id)) throw new Error('That name is already used.'); l.push(pr); demo.put('pracs', l); return; }
       const { error } = await sb.from('practitioners').insert(pr); if(error) throw error;
+    },
+    async docs(){
+      if(!LIVE) return demo.get('docs', []);
+      const { data, error } = await sb.from('training_docs').select('*').order('category').order('title'); if(error) throw error; return data;
+    },
+    async saveDoc(d){
+      if(!LIVE){ const l = demo.get('docs', []); if(!d.id) d.id = String(Date.now()); const i = l.findIndex(x => x.id === d.id); if(i >= 0) l[i] = d; else l.push(d); demo.put('docs', l); return d; }
+      const q = d.id ? sb.from('training_docs').update(d).eq('id', d.id).select().single() : sb.from('training_docs').insert(d).select().single();
+      const { data, error } = await q; if(error) throw error; return data;
+    },
+    async delDoc(id){
+      if(!LIVE){ demo.put('docs', demo.get('docs', []).filter(x => x.id !== id)); return; }
+      const { error } = await sb.from('training_docs').delete().eq('id', id); if(error) throw error;
     },
     async stats(){
       if(!LIVE) return demo.get('wstats', []);
@@ -446,6 +527,7 @@
     $('who').textContent = user && user.email ? user.email : '';
     await reload();
     resetEntryForm();
+    showPage();
   }
   async function reload(){
     try { [clinics, pracs, stats] = await Promise.all([api.clinics(), api.pracs(), api.stats()]); }
@@ -454,6 +536,18 @@
     if(st.prac && !pracsOf(st.clinic).some(x => x.id === st.prac)) st.prac = '';
     renderAll();
   }
+
+  // ---------- pages ----------
+  function showPage(){
+    const pg = (location.hash || '#home').slice(1);
+    const page = ['home','kpi','training'].includes(pg) ? pg : 'home';
+    ['home','kpi','training'].forEach(x => $('page-'+x).classList.toggle('hidden', x !== page));
+    $('homeBtn').classList.toggle('hidden', page === 'home');
+    if(page === 'kpi') renderDash();
+    if(page === 'training') loadTraining();
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener('hashchange', () => { if(user) showPage(); });
 
   // ---------- tabs ----------
   document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
@@ -694,6 +788,59 @@
       st.clinic = row.clinic_id; if(st.prac) st.prac = row.practitioner_id; st.view = 'week'; st.month = row.week_ending;
       await reload();
     } catch(err){ $('saveErr').textContent = 'Not saved: ' + (err.message || err); }
+  });
+
+  // ---------- training ----------
+  let docs = [], docSel = null, editing = null;
+  async function loadTraining(){
+    try { docs = await api.docs(); } catch(err){ $('trList').replaceChildren(el('div', { class: 'err', text: 'Could not load scripts: ' + (err.message || err) })); return; }
+    renderTraining();
+  }
+  function renderTraining(){
+    const q = $('trSearch').value.trim().toLowerCase();
+    const list = docs.filter(d => !q || (d.title + ' ' + (d.category || '') + ' ' + (d.body || '')).toLowerCase().includes(q));
+    const box = $('trList'); box.replaceChildren();
+    if(!docs.length){ box.append(el('div', { class: 'empty', text: 'No scripts yet.' })); }
+    else if(!list.length){ box.append(el('div', { class: 'empty', text: 'Nothing matches that search.' })); }
+    const cats = [...new Set(list.map(d => d.category || 'General'))].sort();
+    cats.forEach(c => { box.append(el('div', { class: 'tr-cat', text: c })); list.filter(d => (d.category || 'General') === c).forEach(d => box.append(el('button', { type: 'button', class: 'tr-item' + (docSel === d.id ? ' on' : ''), text: d.title, onclick: () => { docSel = d.id; showDoc(); renderTraining(); } }))); });
+    $('trCats').replaceChildren(...[...new Set(docs.map(d => d.category).filter(Boolean))].map(c => el('option', { value: c })));
+    showDoc();
+  }
+  function showDoc(){
+    const d = docs.find(x => x.id === docSel);
+    $('trFormCard').classList.toggle('hidden', editing === null);
+    $('trView').classList.toggle('hidden', editing !== null);
+    $('trEmpty').classList.toggle('hidden', !!d); $('trShow').classList.toggle('hidden', !d);
+    if(!d) return;
+    $('trTitle').textContent = d.title;
+    $('trMeta').textContent = (d.category || 'General') + (d.updated_at ? ' · updated ' + new Date(d.updated_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : '') + (d.updated_by ? ' by ' + d.updated_by : '');
+    const out = [];
+    (d.body || '').split('\n').forEach(ln => {
+      if(!ln.trim()) return;
+      if(/^\s{2,}/.test(ln)) out.push(el('div', { class: 'say', text: ln.trim() }));
+      else if(ln.trim().length < 48 && !/[.:?!,"”]$/.test(ln.trim())) out.push(el('h4', { text: ln.trim() }));
+      else out.push(el('p', { text: ln.trim() }));
+    });
+    $('trBody').replaceChildren(...out);
+  }
+  function openForm(d){ editing = d ? d.id : ''; $('trFormTitle').textContent = d ? 'Edit script' : 'New script'; $('trT').value = d ? d.title : ''; $('trC').value = d ? (d.category || '') : ''; $('trB').value = d ? (d.body || '') : ''; $('trErr').textContent = ''; showDoc(); $('trT').focus(); }
+  $('trNew').addEventListener('click', () => openForm(null));
+  $('trEdit').addEventListener('click', () => openForm(docs.find(x => x.id === docSel)));
+  $('trCancel').addEventListener('click', () => { editing = null; showDoc(); });
+  $('trSearch').addEventListener('input', renderTraining);
+  $('trDel').addEventListener('click', async () => {
+    const d = docs.find(x => x.id === docSel); if(!d) return;
+    if(!window.confirm('Delete "' + d.title + '"? This cannot be undone.')) return;
+    try { await api.delDoc(d.id); docSel = null; await loadTraining(); } catch(err){ alert('Not deleted: ' + (err.message || err)); }
+  });
+  $('trForm').addEventListener('submit', async (e) => {
+    e.preventDefault(); $('trErr').textContent = '';
+    const d = { title: $('trT').value.trim(), category: $('trC').value.trim() || null, body: $('trB').value, updated_by: user && user.email ? user.email : null, updated_at: new Date().toISOString() };
+    if(!d.title) return;
+    if(editing) d.id = editing;
+    try { const saved = await api.saveDoc(d); editing = null; docSel = saved.id; await loadTraining(); }
+    catch(err){ $('trErr').textContent = 'Not saved: ' + (err.message || err); }
   });
 
   // ---------- clinic + chiropractor forms ----------
