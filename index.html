@@ -104,6 +104,13 @@
   .home-card b{font-family:Georgia,serif;font-weight:400;font-size:24px;color:var(--olive-dark)}
   .home-card span:last-child{color:var(--muted);font-size:14px}
   .home-ico{font-size:28px}
+  .tiles3{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+  .droplist{list-style:none;padding:0;margin:8px 0 4px;font-size:14px}
+  .droplist li{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding:5px 0}
+  .droplist li b{font-variant-numeric:tabular-nums}
+  .minor{display:flex;flex-wrap:wrap;gap:8px 28px;margin:14px 2px 0;font-size:14px;color:var(--muted)}
+  .minor b{color:var(--ink)} .minor .delta{font-size:12px}
+  details.more{margin-top:18px} details.more > summary{padding:10px 0}
   details{margin-top:14px}
   summary{cursor:pointer;color:var(--olive-dark);font-weight:600}
   details dl{margin:10px 0 0} details dt{font-weight:600;margin-top:10px} details dd{margin:2px 0 0;color:var(--muted)}
@@ -165,13 +172,7 @@
       </div>
       <p class="summary" id="summary"></p>
 
-      <div class="tiles">
-        <div class="tile">
-          <h3>New patient → report of findings</h3>
-          <div class="big" id="tNpr">—</div>
-          <div class="sub" id="tNprSub"></div>
-          <div class="delta" id="tNprDelta"></div>
-        </div>
+      <div class="tiles tiles3">
         <div class="tile">
           <h3>True conversion</h3>
           <div class="big" id="tConv">—</div>
@@ -180,25 +181,26 @@
           <span class="target" id="tConvTarget"></span>
         </div>
         <div class="tile">
-          <h3>Care plan drop-out rate</h3>
-          <div class="big" id="tDrop">—</div>
-          <div class="sub" id="tDropSub"></div>
-          <div class="delta" id="tDropDelta"></div>
-        </div>
-        <div class="tile">
           <h3>Re-sign rate</h3>
           <div class="big" id="tRes">—</div>
           <div class="sub" id="tResSub"></div>
           <div class="delta" id="tResDelta"></div>
         </div>
         <div class="tile">
-          <h3>Pay as you go (not a conversion)</h3>
-          <div class="big" id="tPayg">—</div>
-          <div class="sub" id="tPaygSub"></div>
-          <div class="delta" id="tPaygDelta"></div>
+          <h3>Drop-outs</h3>
+          <div class="big" id="tDrop">—</div>
+          <div class="sub">of plan patients left early</div>
+          <ul class="droplist" id="tDropList"></ul>
+          <div class="delta" id="tDropDelta"></div>
         </div>
       </div>
+      <div class="minor">
+        <span>New patient → report of findings: <b id="tNpr">—</b> <span id="tNprSub"></span> <span class="delta" id="tNprDelta"></span></span>
+        <span>Pay as you go starts: <b id="tPayg">—</b> <span id="tPaygSub"></span> <span class="delta" id="tPaygDelta"></span></span>
+      </div>
 
+      <details class="more">
+        <summary>More detail: trends and week-by-week numbers</summary>
       <div class="grid2" style="margin-top:14px">
         <div class="card"><h2>New patient → ROF %</h2><div class="hint">Reports of findings given ÷ new patient exams. Shows how many new patients come back for their report.</div><div class="chart" id="cNpr"></div></div>
         <div class="card"><h2>True conversion %</h2><div class="hint">Up front + monthly plans ÷ reports of findings. Dashed line = <span class="tgt"></span> target.</div><div class="chart" id="cConv"></div></div>
@@ -217,6 +219,7 @@
         <h2>All clinics, <span id="compareMonth"></span></h2>
         <div class="tablewrap"><table id="compareTable"></table></div>
       </div>
+      </details>
 
       <details>
         <summary>How each number is worked out</summary>
@@ -257,7 +260,8 @@
 
           <fieldset><legend>Care plan patients this week</legend><div class="fgrid">
             <div><label class="f" for="plan_completed">Finished their plan</label><input type="number" min="0" step="1" id="plan_completed"></div>
-            <div><label class="f" for="plan_cancelled">Dropped out / cancelled</label><input type="number" min="0" step="1" id="plan_cancelled"><small>Stopped coming before the plan ended</small></div>
+            <div><label class="f" for="drop_monthly">Dropped out: monthly plan</label><input type="number" min="0" step="1" id="drop_monthly"><small>Stopped or cancelled before the plan ended</small></div>
+            <div><label class="f" for="drop_upfront">Dropped out: paid up front</label><input type="number" min="0" step="1" id="drop_upfront"><small>Stopped coming before the plan ended</small></div>
           </div></fieldset>
 
           <fieldset><legend>Pay-as-you-go patients this week</legend><div class="fgrid">
@@ -307,7 +311,7 @@
           <dt>Monthly payment plan</dt><dd>Patients who signed up to a care plan paid monthly.</dd>
           <dt>Pay as you go</dt><dd>Patients who started care but pay visit by visit. We still track them, but they are <b>not</b> counted as a conversion.</dd>
           <dt>Care plan patients: finished their plan</dt><dd>Plan patients who completed their care plan this week.</dd>
-          <dt>Care plan patients: dropped out / cancelled</dt><dd>Plan patients who stopped coming or cancelled before their plan ended.</dd>
+          <dt>Dropped out: monthly plan / paid up front</dt><dd>Plan patients who stopped coming or cancelled before their plan ended, split by how they were paying.</dd>
           <dt>Pay-as-you-go: finished recommended visits</dt><dd>PAYG patients who completed the visits you recommended.</dd>
           <dt>Pay-as-you-go: stopped coming early</dt><dd>PAYG patients who stopped before finishing what you recommended.</dd>
           <dt>CER, End of Year and Re-Commitment reports</dt><dd>For each type: how many of those reports you gave this week, and how many of those patients signed on again.</dd>
@@ -318,10 +322,11 @@
         <ul>
           <li><b>New patient → ROF:</b> of the new patients you examined, how many came back for their report. Higher is better.</li>
           <li><b>True conversion:</b> of the reports you gave, how many patients paid up front or signed a monthly plan. The target is 70%.</li>
-          <li><b>Drop-out rate:</b> of the plan patients who finished or left, how many left early. Lower is better.</li>
+          <li><b>Drop-outs:</b> of the plan patients who finished or left, how many left early, and whether they were on a monthly plan, paid up front, or pay as you go. Lower is better.</li>
           <li><b>Re-sign rate:</b> of the CER, End of Year and Re-Commitment reports you gave, how many patients signed on again. Higher is better.</li>
           <li><b>Pay as you go:</b> how many started on PAYG, and how many PAYG patients finished their recommended visits.</li>
           <li>Green arrows mean better than last time, red means worse.</li>
+          <li>Trend charts and the week-by-week table are under <b>More detail</b> at the bottom, if you want them.</li>
           <li>Use <b>View</b> to switch between week by week, month totals and quarter totals. Months and quarters are added up from your weeks automatically.</li>
         </ul>
 
@@ -405,8 +410,9 @@
   const CFG = window.KPI_CONFIG || {};
   const TARGET_CONV = typeof CFG.conversionTarget === 'number' ? CFG.conversionTarget : 70; // % target, from the 2025 scorecard
   const LIVE = !!(CFG.supabaseUrl && CFG.supabaseAnonKey && window.supabase);
-  const FIELDS = ['np','rof','conv_upfront','conv_monthly','payg','plan_completed','plan_cancelled','payg_completed','payg_dropped','cer_offered','cer_signed','eoy_offered','eoy_signed','rc_offered','rc_signed'];
+  const FIELDS = ['np','rof','conv_upfront','conv_monthly','payg','plan_completed','plan_cancelled','drop_monthly','drop_upfront','payg_completed','payg_dropped','cer_offered','cer_signed','eoy_offered','eoy_signed','rc_offered','rc_signed'];
   const $ = (id) => document.getElementById(id);
+  const FORM_FIELDS = () => FIELDS.filter(k => k !== 'plan_cancelled');
   const sb = LIVE ? window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey) : null;
 
   // ---------- data layer (Supabase, or localStorage demo) ----------
@@ -547,6 +553,7 @@
     if(page === 'training') loadTraining();
     window.scrollTo(0, 0);
   }
+  document.querySelectorAll('details.more').forEach(d => d.addEventListener('toggle', () => { if(d.open) renderDash(); }));
   window.addEventListener('hashchange', () => { if(user) showPage(); });
 
   // ---------- tabs ----------
@@ -594,7 +601,7 @@
     const e = $(id); e.className = 'delta';
     if(cur === null || prev === null || prev === undefined){ e.textContent = ''; return; }
     const d = Math.round((cur - prev) * 10) / 10;
-    if(d === 0){ e.textContent = 'No change on last ' + unitWord(); e.classList.add('flat'); return; }
+    if(d === 0){ e.textContent = e.closest('.minor') ? '' : 'No change on last ' + unitWord(); e.classList.add('flat'); return; }
     const good = lowerIsBetter ? d < 0 : d > 0;
     e.classList.add(good ? 'good' : 'bad');
     e.textContent = (d > 0 ? '▲ ' : '▼ ') + Math.abs(d) + (unit ?? ' pts') + ' vs last ' + unitWord();
@@ -609,12 +616,12 @@
     const r = rows[i], p = i > 0 ? rows[i-1] : null;
     const ids = ['tNpr','tConv','tDrop','tRes','tPayg'];
     if(!r){
-      ids.forEach(id => { $(id).textContent = '—'; $(id+'Sub').textContent = ''; $(id+'Delta').textContent = ''; });
+      ids.forEach(id => { $(id).textContent = '—'; if($(id+'Sub')) $(id+'Sub').textContent = ''; $(id+'Delta').textContent = ''; }); $('tDropList').replaceChildren();
       $('tConvTarget').textContent = ''; $('tConvTarget').className = 'target';
       $('summary').replaceChildren('No weeks entered for ', el('b', { text: clinic.name }), ' yet. Use ', el('button', { class: 'linkbtn', type: 'button', text: 'Enter weekly stats', onclick: () => showTab('entry') }), ' to add the first one.');
     } else {
       $('tNpr').textContent = fmtPct(r.npr);
-      $('tNprSub').textContent = n(r.rof) + ' reports from ' + n(r.np) + ' new patient exams';
+      $('tNprSub').textContent = '(' + n(r.rof) + ' of ' + n(r.np) + ')';
       setDelta('tNprDelta', r.npr, p && p.npr);
       $('tConv').textContent = fmtPct(r.conv);
       $('tConvSub').textContent = r.trueConv + ' of ' + n(r.rof) + ' reports (' + n(r.conv_upfront) + ' up front, ' + n(r.conv_monthly) + ' monthly)';
@@ -624,15 +631,17 @@
       else { const met = r.conv >= TARGET_CONV; t.className = 'target ' + (met ? 'met' : 'miss'); t.textContent = (met ? 'On target' : 'Below target') + ' (' + TARGET_CONV + '%)'; }
 
       $('tDrop').textContent = fmtPct(r.drop);
-      $('tDropSub').textContent = n(r.plan_cancelled) + ' dropped out, ' + n(r.plan_completed) + ' finished' + (r.drop !== null ? ' · retention ' + fmtPct(Math.round((100 - r.drop) * 10) / 10) : '');
+      const unsplit = n(r.plan_cancelled) - n(r.drop_monthly) - n(r.drop_upfront);
+      const li = (a, b) => el('li', null, el('span', { text: a }), el('b', { text: b }));
+      $('tDropList').replaceChildren(li('Monthly plan', String(n(r.drop_monthly))), li('Paid up front', String(n(r.drop_upfront))), ...(unsplit > 0 ? [li('Plan type not recorded', String(unsplit))] : []), li('Pay as you go (stopped early)', String(n(r.payg_dropped))), li('Finished their plan', String(n(r.plan_completed))));
       setDelta('tDropDelta', r.drop, p && p.drop, true);
 
       $('tRes').textContent = fmtPct(r.res);
-      $('tResSub').textContent = r.resSig + ' of ' + r.resOff + ' (CER ' + n(r.cer_signed) + '/' + n(r.cer_offered) + ', EOY ' + n(r.eoy_signed) + '/' + n(r.eoy_offered) + ', RC ' + n(r.rc_signed) + '/' + n(r.rc_offered) + ')';
+      $('tResSub').textContent = r.resSig + ' of ' + r.resOff + ' re-signed' + (r.resOff ? ' (' + [['CER', r.cer_signed, r.cer_offered], ['End of Year', r.eoy_signed, r.eoy_offered], ['Re-Commitment', r.rc_signed, r.rc_offered]].filter(x => n(x[2]) > 0).map(x => x[0] + ' ' + n(x[1]) + ' of ' + n(x[2])).join(', ') + ')' : '');
       setDelta('tResDelta', r.res, p && p.res);
 
       $('tPayg').textContent = String(n(r.payg));
-      $('tPaygSub').textContent = (r.paygShare !== null ? fmtPct(r.paygShare) + ' of new starts' : 'No new starts') + (r.paygRet !== null ? ' · PAYG retention ' + fmtPct(r.paygRet) : '');
+      $('tPaygSub').textContent = r.paygRet !== null ? '(' + fmtPct(r.paygRet) + ' finished their visits)' : '';
       setDelta('tPaygDelta', n(r.payg), p ? n(p.payg) : null, true, '');
 
       const parts = [clinic.name + (st.prac ? ' · ' + pracName(st.prac) : '') + (st.view === 'week' ? ', ' + label(r.month).replace('Week ending', 'week ending') : ' in ' + label(r.month) + (r.weeks ? ' (' + r.weeks + (r.weeks === 1 ? ' week' : ' weeks') + ' entered)' : '')) + ': ', el('b', { text: fmtPct(r.npr) }), ' new patient → ROF, ', el('b', { text: fmtPct(r.conv) }), ' true conversion, ', el('b', { text: fmtPct(r.drop) }), ' drop-out and ', el('b', { text: fmtPct(r.res) }), ' re-signed.'];
@@ -756,7 +765,7 @@
     const pid = $('ePrac').value, m = $('eMonth').value;
     const r = stats.find(x => x.practitioner_id === pid && dayKey(x.week_ending) === m);
     $('weekHint').textContent = m ? weekLabel(m) : '';
-    FIELDS.forEach(k => { $(k).value = r && r[k] !== null && r[k] !== undefined ? r[k] : ''; });
+    FORM_FIELDS().forEach(k => { $(k).value = r && r[k] !== null && r[k] !== undefined ? r[k] : ''; });
     $('notes').value = r && r.notes ? r.notes : '';
     $('saveMsg').textContent = r ? 'This week was already entered. Change any number and save to update it.' : '';
     $('saveErr').textContent = '';
@@ -766,8 +775,8 @@
   $('eClinic').addEventListener('change', () => { fillPracEntry(); loadEntry(); });
   $('ePrac').addEventListener('change', loadEntry);
   $('eMonth').addEventListener('change', () => { const v = $('eMonth').value; if(!v || !$('eMonth').validity.valid || +v.slice(0, 4) < 2000) return; const f = fridayOf(v); if(f !== v) $('eMonth').value = f; loadEntry(); });
-  FIELDS.forEach(k => $(k).addEventListener('input', preview));
-  function formRow(){ const r = { clinic_id: $('eClinic').value, practitioner_id: $('ePrac').value, week_ending: $('eMonth').value, notes: $('notes').value.trim() || null }; FIELDS.forEach(k => { r[k] = $(k).value === '' ? 0 : Math.max(0, Math.round(+$(k).value)); }); return r; }
+  FORM_FIELDS().forEach(k => $(k).addEventListener('input', preview));
+  function formRow(){ const r = { clinic_id: $('eClinic').value, practitioner_id: $('ePrac').value, week_ending: $('eMonth').value, notes: $('notes').value.trim() || null }; FORM_FIELDS().forEach(k => { r[k] = $(k).value === '' ? 0 : Math.max(0, Math.round(+$(k).value)); }); r.plan_cancelled = r.drop_monthly + r.drop_upfront; return r; }
   function preview(){
     const mm = metrics({ ...formRow(), period: $('eMonth').value || '' });
     $('livePreview').replaceChildren('This week works out to: ', el('b', { text: fmtPct(mm.npr) }), ' NP → ROF · ', el('b', { text: fmtPct(mm.conv) }), ' true conversion · ', el('b', { text: fmtPct(mm.drop) }), ' drop-out · ', el('b', { text: fmtPct(mm.res) }), ' re-sign · ', el('b', { text: String(mm.payg) }), ' PAYG.');

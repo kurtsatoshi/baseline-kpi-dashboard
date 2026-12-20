@@ -120,3 +120,6 @@ create policy "signed in read training" on public.training_docs for select to au
 create policy "signed in add training" on public.training_docs for insert to authenticated with check (true);
 create policy "signed in edit training" on public.training_docs for update to authenticated using (true) with check (true);
 create policy "signed in delete training" on public.training_docs for delete to authenticated using (true);
+-- Split drop-outs by how the patient was paying (monthly plan vs paid up front).
+alter table public.weekly_stats add column if not exists drop_monthly int not null default 0;
+alter table public.weekly_stats add column if not exists drop_upfront int not null default 0;
