@@ -370,6 +370,7 @@
     <!-- TRAINING -->
     <div id="page-training" class="hidden">
       <h2 style="margin-top:18px">Training</h2>
+      <nav class="tabs" id="trTabs" role="tablist"></nav>
       <div class="controls">
         <div style="flex:1;min-width:200px"><label class="f" for="trSearch">Search scripts</label><input id="trSearch" type="search" placeholder="e.g. report of findings, objections, re-sign"></div>
         <div style="min-width:0"><button class="btn" type="button" id="trNew">+ New script</button></div>
@@ -389,7 +390,7 @@
             <form id="trForm">
               <div class="fgrid">
                 <div><label class="f" for="trT">Title</label><input id="trT" required placeholder="e.g. Report of findings script"></div>
-                <div><label class="f" for="trC">Section</label><input id="trC" list="trCats" placeholder="e.g. New patients"><datalist id="trCats"></datalist></div>
+                <div><label class="f" for="trC">Section (Conversion, Retention, or a new one)</label><input id="trC" list="trCats" placeholder="e.g. New patients"><datalist id="trCats"></datalist></div>
               </div>
               <label class="f" for="trB">Script</label>
               <textarea id="trB" rows="16" placeholder="Paste or type the script here. Start a line with 4 spaces for words you say to the patient (shown highlighted). Short lines become headings."></textarea>
@@ -800,20 +801,25 @@
   });
 
   // ---------- training ----------
-  let docs = [], docSel = null, editing = null;
+  let docs = [], docSel = null, editing = null, trTab = 'Conversion';
+  const BASE_SECTIONS = ['Conversion', 'Retention'];
   async function loadTraining(){
     try { docs = await api.docs(); } catch(err){ $('trList').replaceChildren(el('div', { class: 'err', text: 'Could not load scripts: ' + (err.message || err) })); return; }
+    if(docSel === null){ const first = docs.find(d => (d.category || 'General') === trTab); if(first) docSel = first.id; }
     renderTraining();
   }
   function renderTraining(){
     const q = $('trSearch').value.trim().toLowerCase();
-    const list = docs.filter(d => !q || (d.title + ' ' + (d.category || '') + ' ' + (d.body || '')).toLowerCase().includes(q));
+    const sections = [...BASE_SECTIONS, ...[...new Set(docs.map(d => d.category || 'General'))].filter(c => !BASE_SECTIONS.includes(c)).sort()];
+    if(!sections.includes(trTab)) trTab = sections[0];
+    $('trTabs').replaceChildren(...sections.map(c => el('button', { type: 'button', class: c === trTab && !q ? 'active' : '', text: c, onclick: () => { trTab = c; $('trSearch').value = ''; const first = docs.find(d => (d.category || 'General') === c); docSel = first ? first.id : null; editing = null; renderTraining(); } })));
+    const list = docs.filter(d => q ? (d.title + ' ' + (d.category || '') + ' ' + (d.body || '')).toLowerCase().includes(q) : (d.category || 'General') === trTab);
     const box = $('trList'); box.replaceChildren();
-    if(!docs.length){ box.append(el('div', { class: 'empty', text: 'No scripts yet.' })); }
-    else if(!list.length){ box.append(el('div', { class: 'empty', text: 'Nothing matches that search.' })); }
+    if(!q && !list.length){ box.append(el('div', { class: 'empty', text: 'No scripts in ' + trTab + ' yet.' })); }
+    else if(q && !list.length){ box.append(el('div', { class: 'empty', text: 'Nothing matches that search.' })); }
     const cats = [...new Set(list.map(d => d.category || 'General'))].sort();
-    cats.forEach(c => { box.append(el('div', { class: 'tr-cat', text: c })); list.filter(d => (d.category || 'General') === c).forEach(d => box.append(el('button', { type: 'button', class: 'tr-item' + (docSel === d.id ? ' on' : ''), text: d.title, onclick: () => { docSel = d.id; showDoc(); renderTraining(); } }))); });
-    $('trCats').replaceChildren(...[...new Set(docs.map(d => d.category).filter(Boolean))].map(c => el('option', { value: c })));
+    cats.forEach(c => { if(q) box.append(el('div', { class: 'tr-cat', text: c })); list.filter(d => (d.category || 'General') === c).forEach(d => box.append(el('button', { type: 'button', class: 'tr-item' + (docSel === d.id ? ' on' : ''), text: d.title, onclick: () => { docSel = d.id; showDoc(); renderTraining(); } }))); });
+    $('trCats').replaceChildren(...sections.map(c => el('option', { value: c })));
     showDoc();
   }
   function showDoc(){
@@ -831,9 +837,10 @@
       else if(ln.trim().length < 48 && !/[.:?!,"”]$/.test(ln.trim())) out.push(el('h4', { text: ln.trim() }));
       else out.push(el('p', { text: ln.trim() }));
     });
+    if(!out.length) out.push(el('p', { class: 'empty', text: 'This script hasn\'t been written yet. Click Edit to add it.' }));
     $('trBody').replaceChildren(...out);
   }
-  function openForm(d){ editing = d ? d.id : ''; $('trFormTitle').textContent = d ? 'Edit script' : 'New script'; $('trT').value = d ? d.title : ''; $('trC').value = d ? (d.category || '') : ''; $('trB').value = d ? (d.body || '') : ''; $('trErr').textContent = ''; showDoc(); $('trT').focus(); }
+  function openForm(d){ editing = d ? d.id : ''; $('trFormTitle').textContent = d ? 'Edit script' : 'New script'; $('trT').value = d ? d.title : ''; $('trC').value = d ? (d.category || '') : trTab; $('trB').value = d ? (d.body || '') : ''; $('trErr').textContent = ''; showDoc(); $('trT').focus(); }
   $('trNew').addEventListener('click', () => openForm(null));
   $('trEdit').addEventListener('click', () => openForm(docs.find(x => x.id === docSel)));
   $('trCancel').addEventListener('click', () => { editing = null; showDoc(); });
@@ -848,7 +855,7 @@
     const d = { title: $('trT').value.trim(), category: $('trC').value.trim() || null, body: $('trB').value, updated_by: user && user.email ? user.email : null, updated_at: new Date().toISOString() };
     if(!d.title) return;
     if(editing) d.id = editing;
-    try { const saved = await api.saveDoc(d); editing = null; docSel = saved.id; await loadTraining(); }
+    try { const saved = await api.saveDoc(d); editing = null; docSel = saved.id; trTab = saved.category || 'General'; await loadTraining(); }
     catch(err){ $('trErr').textContent = 'Not saved: ' + (err.message || err); }
   });
 
