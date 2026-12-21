@@ -114,6 +114,12 @@
   details{margin-top:14px}
   summary{cursor:pointer;color:var(--olive-dark);font-weight:600}
   details dl{margin:10px 0 0} details dt{font-weight:600;margin-top:10px} details dd{margin:2px 0 0;color:var(--muted)}
+  .names{font-size:13px;color:var(--muted);margin-top:8px}
+  .names b{color:var(--ink);font-weight:600}
+  .tag{display:inline-block;font-size:12px;border-radius:999px;padding:2px 9px;background:var(--olive-soft);color:var(--olive-dark)}
+  .tag.bad{background:#f6e1dc;color:var(--bad)} .tag.grey{background:#eeece4;color:var(--muted)}
+  #ptTable td,#ptTable th{text-align:left} #ptTable td:last-child{text-align:right}
+  .whodrop{font-size:13px;margin:6px 0 0;padding:0;list-style:none} .whodrop li{border-top:1px dashed var(--line);padding:4px 0;color:var(--muted)} .whodrop li b{color:var(--ink);font-weight:600}
   .banner{background:#fff4d6;border:1px solid #ecd9a0;color:#6b5312;padding:8px 12px;border-radius:8px;font-size:13px;margin-top:12px}
   @media (max-width:520px){.tile .big{font-size:32px}.wrap{padding:14px}}
 </style>
@@ -158,6 +164,7 @@
     <nav class="tabs" role="tablist">
       <button class="active" data-tab="dash" type="button">Dashboard</button>
       <button data-tab="entry" type="button">Enter weekly stats</button>
+      <button data-tab="patients" type="button">Patients</button>
             <button data-tab="clinics" type="button">Clinics</button>
       <button data-tab="help" type="button">Help</button>
     </nav>
@@ -191,6 +198,7 @@
           <div class="big" id="tDrop">—</div>
           <div class="sub">of plan patients left early</div>
           <ul class="droplist" id="tDropList"></ul>
+          <ul class="whodrop" id="tWhoDrop"></ul>
           <div class="delta" id="tDropDelta"></div>
         </div>
       </div>
@@ -256,13 +264,13 @@
             <div><label class="f" for="conv_upfront">Paid up front</label><input type="number" min="0" step="1" id="conv_upfront"><small>Counts as a true conversion</small></div>
             <div><label class="f" for="conv_monthly">Monthly payment plan</label><input type="number" min="0" step="1" id="conv_monthly"><small>Counts as a true conversion</small></div>
             <div><label class="f" for="payg">Pay as you go</label><input type="number" min="0" step="1" id="payg"><small>Tracked, but NOT a conversion</small></div>
-          </div></fieldset>
+          </div><div class="names" id="namesConv"></div></fieldset>
 
           <fieldset><legend>Care plan patients this week</legend><div class="fgrid">
             <div><label class="f" for="plan_completed">Finished their plan</label><input type="number" min="0" step="1" id="plan_completed"></div>
             <div><label class="f" for="drop_monthly">Dropped out: monthly plan</label><input type="number" min="0" step="1" id="drop_monthly"><small>Stopped or cancelled before the plan ended</small></div>
             <div><label class="f" for="drop_upfront">Dropped out: paid up front</label><input type="number" min="0" step="1" id="drop_upfront"><small>Stopped coming before the plan ended</small></div>
-          </div></fieldset>
+          </div><div class="names" id="namesEnd"></div></fieldset>
 
           <fieldset><legend>Pay-as-you-go patients this week</legend><div class="fgrid">
             <div><label class="f" for="payg_completed">Finished recommended visits</label><input type="number" min="0" step="1" id="payg_completed"></div>
@@ -276,7 +284,7 @@
             <div><label class="f" for="eoy_signed">End of Year re-signed</label><input type="number" min="0" step="1" id="eoy_signed"></div>
             <div><label class="f" for="rc_offered">Re-Commitment reports given</label><input type="number" min="0" step="1" id="rc_offered"></div>
             <div><label class="f" for="rc_signed">Re-Commitment re-signed</label><input type="number" min="0" step="1" id="rc_signed"></div>
-          </div></fieldset>
+          </div><div class="names" id="namesRc"></div></fieldset>
 
           <label class="f" for="notes">Notes for the week (optional)</label>
           <textarea id="notes" rows="3" placeholder="Anything that explains the numbers: holidays, a campaign, staff away…"></textarea>
@@ -285,6 +293,83 @@
           <button class="btn full" type="submit" style="max-width:260px">Save week</button>
           <div class="ok-msg" id="saveMsg"></div><div class="err" id="saveErr"></div>
         </form>
+      </div>
+    </div>
+
+    <!-- PATIENTS -->
+    <div id="tab-patients" class="hidden">
+      <div class="card">
+        <h2>Add a patient</h2>
+        <div class="hint">After each report of findings, add the patient's name and whether they started care. The weekly numbers for conversions, drop-outs and re-commitments fill in from this list automatically.</div>
+        <form id="ptAddForm">
+          <div class="fgrid">
+            <div><label class="f" for="ptClinic">Clinic</label><select id="ptClinic" required></select></div>
+            <div><label class="f" for="ptPrac">Chiropractor</label><select id="ptPrac" required></select></div>
+            <div><label class="f" for="ptWeek">Week of their report (Friday)</label><input id="ptWeek" type="date" required></div>
+            <div><label class="f" for="ptName">Patient name</label><input id="ptName" required autocomplete="off" placeholder="e.g. Jane Smith"></div>
+            <div><label class="f" for="ptOutcome">Did they convert?</label><select id="ptOutcome" required>
+              <option value="">Choose…</option>
+              <option value="upfront">Yes, paid up front</option>
+              <option value="monthly">Yes, monthly payment plan</option>
+              <option value="payg">Pay as you go (not a conversion)</option>
+              <option value="no">No, didn't start care</option>
+            </select></div>
+          </div>
+          <button class="btn" type="submit" style="margin-top:14px">Add patient</button>
+          <div class="ok-msg" id="ptAddMsg"></div><div class="err" id="ptAddErr"></div>
+        </form>
+      </div>
+
+      <div class="card hidden" id="ptEditCard">
+        <h2 id="ptEditTitle">Update patient</h2>
+        <form id="ptEditForm">
+          <div class="fgrid">
+            <div><label class="f" for="peName">Name</label><input id="peName" required></div>
+            <div><label class="f" for="peWeek">Week of their report</label><input id="peWeek" type="date" required></div>
+            <div><label class="f" for="peOutcome">Did they convert?</label><select id="peOutcome" required>
+              <option value="upfront">Yes, paid up front</option>
+              <option value="monthly">Yes, monthly payment plan</option>
+              <option value="payg">Pay as you go (not a conversion)</option>
+              <option value="no">No, didn't start care</option>
+            </select></div>
+          </div>
+          <fieldset id="peCareBox"><legend>Where are they up to?</legend><div class="fgrid">
+            <div><label class="f" for="peStatus">Status</label><select id="peStatus">
+              <option value="active">Still on care</option>
+              <option value="finished">Finished their plan / visits</option>
+              <option value="dropped">Dropped off early</option>
+            </select></div>
+            <div class="peEnd"><label class="f" for="peEndWeek">Week they finished or dropped off</label><input id="peEndWeek" type="date"></div>
+            <div class="peDrop"><label class="f" for="peVisit">Dropped off at visit number</label><input id="peVisit" type="number" min="0" step="1"></div>
+            <div class="peDrop"><label class="f" for="peReason">Reason</label><select id="peReason">
+              <option value="">Choose…</option><option>Cost</option><option>Time / work</option><option>Moving</option><option>Feeling better</option><option>Didn't see the value</option><option>Health / GP advice</option><option>No reason given</option><option>Other</option>
+            </select></div>
+          </div></fieldset>
+          <fieldset id="peRcBox"><legend>Re-commitment exam</legend><div class="fgrid">
+            <div><label class="f" for="peRc">Did they re-commit?</label><select id="peRc">
+              <option value="">Not had it yet</option><option value="yes">Yes, re-committed</option><option value="no">No</option>
+            </select></div>
+            <div class="peRcWk"><label class="f" for="peRcWeek">Week of the re-exam</label><input id="peRcWeek" type="date"></div>
+          </div></fieldset>
+          <label class="f" for="peNotes">Notes</label>
+          <textarea id="peNotes" rows="2" placeholder="Anything worth remembering about this patient"></textarea>
+          <label class="f" for="peAction">What could we have done differently? (talk about it together)</label>
+          <textarea id="peAction" rows="2"></textarea>
+          <div class="tr-actions"><button class="btn" type="submit">Save</button><button class="btn ghost" type="button" id="peCancel">Cancel</button><button class="btn danger" type="button" id="peDel">Delete patient</button></div>
+          <div class="err" id="peErr"></div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Patient list</h2>
+        <div class="controls" style="margin-top:6px">
+          <div><label class="f" for="ptFilter">Show</label><select id="ptFilter">
+            <option value="all">Everyone</option><option value="active">Still on care</option><option value="dropped">Dropped off</option><option value="finished">Finished</option><option value="no">Didn't start care</option><option value="rc">Re-commitment done</option>
+          </select></div>
+          <div style="flex:1;min-width:180px"><label class="f" for="ptSearch">Search by name</label><input id="ptSearch" type="search"></div>
+        </div>
+        <div class="hint" id="ptCount"></div>
+        <div class="tablewrap"><table id="ptTable"></table></div>
       </div>
     </div>
 
@@ -302,6 +387,14 @@
           <li>Click <b>Save week</b>. You'll see "Saved" in green. That's it.</li>
         </ol>
         <p>Made a mistake? Pick the same week again and its numbers load back in. Fix them and save again. You can also click a week in the table on the Dashboard to edit it.</p>
+
+        <h3>Patients tab: name every patient</h3>
+        <ol>
+          <li>After each report of findings, open <b>Patients</b> and add the patient's name, the week, and whether they converted (paid up front, monthly plan, pay as you go, or didn't start).</li>
+          <li>When a patient finishes or drops off, click <b>Update</b> next to their name. For a drop-off, add the visit number, the reason, and what we could have done differently, so we can talk it through.</li>
+          <li>After their re-commitment exam, click <b>Update</b> and choose whether they re-committed.</li>
+        </ol>
+        <p>The conversion, drop-out and re-commitment boxes on <b>Enter weekly stats</b> fill in from this list by themselves. You still enter new patient exams, reports of findings, CER and End of Year numbers each week.</p>
 
         <h3>What goes in each box</h3>
         <dl>
@@ -457,6 +550,19 @@
       if(!LIVE){ demo.put('docs', demo.get('docs', []).filter(x => x.id !== id)); return; }
       const { error } = await sb.from('training_docs').delete().eq('id', id); if(error) throw error;
     },
+    async patients(){
+      if(!LIVE) return demo.get('patients', []);
+      const { data, error } = await sb.from('patients').select('*').order('rof_week', { ascending: false }).order('name'); if(error) throw error; return data;
+    },
+    async savePatient(d){
+      if(!LIVE){ const l = demo.get('patients', []); if(!d.id) d.id = String(Date.now()) + Math.random().toString(36).slice(2, 6); const i = l.findIndex(x => x.id === d.id); if(i >= 0) l[i] = d; else l.push(d); demo.put('patients', l); return d; }
+      const q = d.id ? sb.from('patients').update(d).eq('id', d.id).select().single() : sb.from('patients').insert(d).select().single();
+      const { data, error } = await q; if(error) throw error; return data;
+    },
+    async delPatient(id){
+      if(!LIVE){ demo.put('patients', demo.get('patients', []).filter(x => x.id !== id)); return; }
+      const { error } = await sb.from('patients').delete().eq('id', id); if(error) throw error;
+    },
     async stats(){
       if(!LIVE) return demo.get('wstats', []);
       const { data, error } = await sb.from('weekly_stats').select('*').order('week_ending'); if(error) throw error; return data;
@@ -468,7 +574,7 @@
   };
 
   // ---------- state ----------
-  let clinics = [], pracs = [], stats = [], user = null;
+  let clinics = [], pracs = [], stats = [], patients = [], user = null;
   const st = { clinic: null, prac: '', month: null, view: 'week' };
   const pracsOf = (cid) => pracs.filter(x => x.clinic_id === cid);
   const pracName = (id) => (pracs.find(x => x.id === id) || {}).name || '';
@@ -539,6 +645,7 @@
   async function reload(){
     try { [clinics, pracs, stats] = await Promise.all([api.clinics(), api.pracs(), api.stats()]); }
     catch(err){ $('summary').textContent = 'Could not load data: ' + (err.message || err); return; }
+    try { patients = await api.patients(); } catch(err){ patients = []; }
     if(!st.clinic || !clinics.some(c => c.id === st.clinic)) st.clinic = clinics[0] ? clinics[0].id : null;
     if(st.prac && !pracsOf(st.clinic).some(x => x.id === st.prac)) st.prac = '';
     renderAll();
@@ -561,12 +668,13 @@
   document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
   function showTab(t){
     document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
-    ['dash','entry','clinics','help'].forEach(x => $('tab-'+x).classList.toggle('hidden', x !== t));
+    ['dash','entry','patients','clinics','help'].forEach(x => $('tab-'+x).classList.toggle('hidden', x !== t));
     if(t === 'dash') renderDash();
+    if(t === 'patients') renderPatients();
   }
 
   // ---------- rendering ----------
-  function renderAll(){ renderSelectors(); renderDash(); renderClinics(); }
+  function renderAll(){ renderSelectors(); renderDash(); renderClinics(); renderPatients(); }
   function fillClinicSelect(sel, value){
     sel.replaceChildren(...clinics.map(c => new Option(c.name, c.id)));
     if(value) sel.value = value;
@@ -575,6 +683,8 @@
     fillClinicSelect($('clinicSel'), st.clinic);
     fillClinicSelect($('eClinic'), $('eClinic').value || st.clinic);
     fillClinicSelect($('pClinic'), $('pClinic').value || st.clinic);
+    fillClinicSelect($('ptClinic'), $('ptClinic').value || st.clinic);
+    fillPracFor($('ptPrac'), $('ptClinic').value);
     const ps = pracsOf(st.clinic);
     $('pracSel').replaceChildren(new Option(ps.length > 1 ? 'Whole clinic (everyone)' : 'Whole clinic', ''), ...ps.map(x => new Option(x.name, x.id)));
     $('pracSel').value = st.prac;
@@ -590,11 +700,12 @@
   }
   $('clinicSel').addEventListener('change', () => { st.clinic = $('clinicSel').value; st.prac = ''; st.month = null; renderSelectors(); renderDash(); });
   $('pracSel').addEventListener('change', () => { st.prac = $('pracSel').value; st.month = null; renderSelectors(); renderDash(); });
-  function fillPracEntry(){
-    const sel = $('ePrac'), keep = sel.value, ps = pracsOf($('eClinic').value);
+  function fillPracFor(sel, cid){
+    const keep = sel.value, ps = pracsOf(cid);
     sel.replaceChildren(...ps.map(x => new Option(x.name, x.id)));
     if(ps.some(x => x.id === keep)) sel.value = keep;
   }
+  function fillPracEntry(){ fillPracFor($('ePrac'), $('eClinic').value); }
   $('monthSel').addEventListener('change', () => { st.month = $('monthSel').value; renderDash(); });
   $('viewSel').addEventListener('change', () => { const prev = st.month; st.view = $('viewSel').value; st.month = null; if(prev && !prev.includes('Q')){ if(st.view === 'month') st.month = prev.slice(0, 7); else if(st.view === 'quarter') st.month = quarterKey(prev); else { const w = weeksFor(st.clinic, st.prac).filter(r => r.month.slice(0, 7) === prev.slice(0, 7)); if(w.length) st.month = w[w.length-1].month; } } else if(prev && st.view !== 'quarter'){ const w = rowsFor(st.clinic).filter(r => quarterKey(r.month.length === 7 ? r.month + '-01' : r.month) === prev); if(w.length) st.month = w[w.length-1].month; } renderSelectors(); renderDash(); });
 
@@ -617,7 +728,7 @@
     const r = rows[i], p = i > 0 ? rows[i-1] : null;
     const ids = ['tNpr','tConv','tDrop','tRes','tPayg'];
     if(!r){
-      ids.forEach(id => { $(id).textContent = '—'; if($(id+'Sub')) $(id+'Sub').textContent = ''; $(id+'Delta').textContent = ''; }); $('tDropList').replaceChildren();
+      ids.forEach(id => { $(id).textContent = '—'; if($(id+'Sub')) $(id+'Sub').textContent = ''; $(id+'Delta').textContent = ''; }); $('tDropList').replaceChildren(); $('tWhoDrop').replaceChildren();
       $('tConvTarget').textContent = ''; $('tConvTarget').className = 'target';
       $('summary').replaceChildren('No weeks entered for ', el('b', { text: clinic.name }), ' yet. Use ', el('button', { class: 'linkbtn', type: 'button', text: 'Enter weekly stats', onclick: () => showTab('entry') }), ' to add the first one.');
     } else {
@@ -636,6 +747,9 @@
       const li = (a, b) => el('li', null, el('span', { text: a }), el('b', { text: b }));
       $('tDropList').replaceChildren(li('Monthly plan', String(n(r.drop_monthly))), li('Paid up front', String(n(r.drop_upfront))), ...(unsplit > 0 ? [li('Plan type not recorded', String(unsplit))] : []), li('Pay as you go (stopped early)', String(n(r.payg_dropped))), li('Finished their plan', String(n(r.plan_completed))));
       setDelta('tDropDelta', r.drop, p && p.drop, true);
+      const kf = st.view === 'week' ? dayKey : st.view === 'quarter' ? quarterKey : monthKey;
+      const gone = patients.filter(x => x.clinic_id === st.clinic && (!st.prac || x.practitioner_id === st.prac) && x.status === 'dropped' && x.end_week && kf(x.end_week) === r.month);
+      $('tWhoDrop').replaceChildren(...gone.map(x => el('li', null, el('b', { text: x.name }), ' · ' + [OUT_SHORT[x.outcome], x.drop_visit ? 'visit ' + x.drop_visit : '', x.drop_reason || ''].filter(Boolean).join(', '))));
 
       $('tRes').textContent = fmtPct(r.res);
       $('tResSub').textContent = r.resSig + ' of ' + r.resOff + ' re-signed' + (r.resOff ? ' (' + [['CER', r.cer_signed, r.cer_offered], ['End of Year', r.eoy_signed, r.eoy_offered], ['Re-Commitment', r.rc_signed, r.rc_offered]].filter(x => n(x[2]) > 0).map(x => x[0] + ' ' + n(x[1]) + ' of ' + n(x[2])).join(', ') + ')' : '');
@@ -768,6 +882,7 @@
     $('weekHint').textContent = m ? weekLabel(m) : '';
     FORM_FIELDS().forEach(k => { $(k).value = r && r[k] !== null && r[k] !== undefined ? r[k] : ''; });
     $('notes').value = r && r.notes ? r.notes : '';
+    renderEntryNames(pid, m);
     $('saveMsg').textContent = r ? 'This week was already entered. Change any number and save to update it.' : '';
     $('saveErr').textContent = '';
     preview();
@@ -799,6 +914,147 @@
       await reload();
     } catch(err){ $('saveErr').textContent = 'Not saved: ' + (err.message || err); }
   });
+
+  // ---------- patients ----------
+  const OUT_SHORT = { upfront: 'up front', monthly: 'monthly', payg: 'PAYG', no: "didn't start" };
+  const GROUPS = {
+    conv: { key: 'rof_week', calc: (ps) => ({ conv_upfront: ps.filter(x => x.outcome === 'upfront').length, conv_monthly: ps.filter(x => x.outcome === 'monthly').length, payg: ps.filter(x => x.outcome === 'payg').length }) },
+    end: { key: 'end_week', calc: (ps) => { ps = ps.filter(x => x.outcome !== 'no'); const c = (st, o) => ps.filter(x => x.status === st && o(x.outcome)).length; const plan = (o) => o === 'upfront' || o === 'monthly';
+      const r = { plan_completed: c('finished', plan), payg_completed: c('finished', o => o === 'payg'), drop_monthly: c('dropped', o => o === 'monthly'), drop_upfront: c('dropped', o => o === 'upfront'), payg_dropped: c('dropped', o => o === 'payg') }; r.plan_cancelled = r.drop_monthly + r.drop_upfront; return r; } },
+    rc: { key: 'recommit_week', calc: (ps) => ({ rc_offered: ps.filter(x => x.recommit).length, rc_signed: ps.filter(x => x.recommit === 'yes').length }) }
+  };
+  function touched(x){
+    if(!x) return [];
+    const o = [['conv', x.rof_week]];
+    if(x.outcome !== 'no' && x.status !== 'active' && x.end_week) o.push(['end', x.end_week]);
+    if(x.recommit && x.recommit_week) o.push(['rc', x.recommit_week]);
+    return o.map(([g, w]) => ({ g, w: dayKey(w), pid: x.practitioner_id, cid: x.clinic_id }));
+  }
+  // Recount the weekly numbers that come from the patient list, for every week a change touched.
+  async function syncWeeks(list){
+    const by = new Map();
+    list.forEach(t => { const k = t.pid + '|' + t.w; const a = by.get(k) || { pid: t.pid, cid: t.cid, w: t.w, gs: new Set() }; a.gs.add(t.g); by.set(k, a); });
+    for(const a of by.values()){
+      const old = stats.find(x => x.practitioner_id === a.pid && dayKey(x.week_ending) === a.w);
+      const row = { clinic_id: a.cid, practitioner_id: a.pid, week_ending: a.w, notes: old ? old.notes || null : null };
+      FIELDS.forEach(f => row[f] = old ? n(old[f]) : 0);
+      a.gs.forEach(g => Object.assign(row, GROUPS[g].calc(patients.filter(x => x.practitioner_id === a.pid && x[GROUPS[g].key] && dayKey(x[GROUPS[g].key]) === a.w))));
+      row.updated_by = user && user.email ? user.email : null;
+      await api.saveStats(row);
+    }
+  }
+  function namesIn(pid, w, key, extra){ return patients.filter(x => x.practitioner_id === pid && x[key] && dayKey(x[key]) === w && (!extra || extra(x))); }
+  function renderEntryNames(pid, w){
+    const fmt = (list, f) => list.map(x => x.name + ' (' + f(x) + ')').join(', ');
+    const conv = namesIn(pid, w, 'rof_week');
+    $('namesConv').replaceChildren(...(conv.length ? ['From the patient list: ', el('b', { text: fmt(conv, x => OUT_SHORT[x.outcome]) })] : ['Tip: add each patient on the ', el('button', { class: 'linkbtn', type: 'button', text: 'Patients', onclick: () => showTab('patients') }), ' tab and these boxes fill in for you.']));
+    const end = namesIn(pid, w, 'end_week', x => x.status !== 'active' && x.outcome !== 'no');
+    $('namesEnd').replaceChildren(...(end.length ? ['From the patient list: ', el('b', { text: fmt(end, x => (x.status === 'dropped' ? 'dropped off, ' : 'finished, ') + OUT_SHORT[x.outcome]) })] : []));
+    const rc = namesIn(pid, w, 'recommit_week', x => x.recommit);
+    $('namesRc').replaceChildren(...(rc.length ? ['Re-Commitment from the patient list: ', el('b', { text: fmt(rc, x => x.recommit === 'yes' ? 're-committed' : 'did not re-commit') })] : []));
+  }
+  const snap = (id) => $(id).addEventListener('change', () => { const v = $(id).value; if(v && /^\d{4}-\d{2}-\d{2}$/.test(v) && +v.slice(0, 4) >= 2000){ const f = fridayOf(v); if(f !== v) $(id).value = f; } });
+  ['ptWeek', 'peWeek', 'peEndWeek', 'peRcWeek'].forEach(snap);
+  $('ptClinic').addEventListener('change', () => { fillPracFor($('ptPrac'), $('ptClinic').value); renderPatients(); });
+  $('ptFilter').addEventListener('change', renderPatients);
+  $('ptSearch').addEventListener('input', renderPatients);
+  $('ptAddForm').addEventListener('submit', async (e) => {
+    e.preventDefault(); $('ptAddMsg').textContent = ''; $('ptAddErr').textContent = '';
+    const d = { clinic_id: $('ptClinic').value, practitioner_id: $('ptPrac').value, name: $('ptName').value.trim().replace(/\s+/g, ' '), rof_week: $('ptWeek').value ? fridayOf($('ptWeek').value) : '', outcome: $('ptOutcome').value, status: 'active', updated_by: user && user.email ? user.email : null };
+    if(!d.clinic_id || !d.practitioner_id || !d.name || !d.rof_week || !d.outcome){ $('ptAddErr').textContent = 'Fill in every box first.'; return; }
+    try {
+      const saved = await api.savePatient(d); patients.push(saved);
+      await syncWeeks(touched(saved));
+      $('ptAddMsg').textContent = 'Added ' + d.name + '. ' + weekLabel(d.rof_week) + ' updated.';
+      $('ptName').value = ''; $('ptOutcome').value = ''; $('ptName').focus();
+      await reload();
+    } catch(err){ $('ptAddErr').textContent = 'Not saved: ' + (err.message || err); }
+  });
+  let ptEditing = null;
+  function openPatient(x){
+    ptEditing = x;
+    $('ptEditTitle').textContent = 'Update ' + x.name;
+    $('peName').value = x.name; $('peWeek').value = dayKey(x.rof_week); $('peOutcome').value = x.outcome;
+    $('peStatus').value = x.status || 'active'; $('peEndWeek').value = x.end_week ? dayKey(x.end_week) : '';
+    $('peVisit').value = x.drop_visit ?? ''; $('peReason').value = x.drop_reason || '';
+    $('peRc').value = x.recommit || ''; $('peRcWeek').value = x.recommit_week ? dayKey(x.recommit_week) : '';
+    $('peNotes').value = x.notes || ''; $('peAction').value = x.action || ''; $('peErr').textContent = '';
+    peShow(); $('ptEditCard').classList.remove('hidden'); $('ptEditCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function peShow(){
+    const started = $('peOutcome').value !== 'no', stt = $('peStatus').value;
+    $('peCareBox').classList.toggle('hidden', !started); $('peRcBox').classList.toggle('hidden', !started);
+    document.querySelectorAll('.peEnd').forEach(e => e.classList.toggle('hidden', stt === 'active'));
+    document.querySelectorAll('.peDrop').forEach(e => e.classList.toggle('hidden', stt !== 'dropped'));
+    document.querySelectorAll('.peRcWk').forEach(e => e.classList.toggle('hidden', !$('peRc').value));
+    if(stt !== 'active' && !$('peEndWeek').value) $('peEndWeek').value = thisWeek();
+    if($('peRc').value && !$('peRcWeek').value) $('peRcWeek').value = thisWeek();
+  }
+  ['peOutcome', 'peStatus', 'peRc'].forEach(id => $(id).addEventListener('change', peShow));
+  $('peCancel').addEventListener('click', () => { ptEditing = null; $('ptEditCard').classList.add('hidden'); });
+  $('ptEditForm').addEventListener('submit', async (e) => {
+    e.preventDefault(); $('peErr').textContent = '';
+    const old = ptEditing; if(!old) return;
+    const started = $('peOutcome').value !== 'no', stt = started ? $('peStatus').value : 'active', rc = started ? $('peRc').value : '';
+    const d = { id: old.id, clinic_id: old.clinic_id, practitioner_id: old.practitioner_id,
+      name: $('peName').value.trim().replace(/\s+/g, ' '), rof_week: $('peWeek').value ? fridayOf($('peWeek').value) : '', outcome: $('peOutcome').value,
+      status: stt, end_week: stt !== 'active' && $('peEndWeek').value ? fridayOf($('peEndWeek').value) : null,
+      drop_visit: stt === 'dropped' && $('peVisit').value !== '' ? Math.max(0, Math.round(+$('peVisit').value)) : null,
+      drop_reason: stt === 'dropped' ? $('peReason').value || null : null,
+      recommit: rc || null, recommit_week: rc && $('peRcWeek').value ? fridayOf($('peRcWeek').value) : null,
+      notes: $('peNotes').value.trim() || null, action: $('peAction').value.trim() || null,
+      updated_by: user && user.email ? user.email : null, updated_at: new Date().toISOString() };
+    if(!d.name || !d.rof_week){ $('peErr').textContent = 'Name and report week are needed.'; return; }
+    if(stt !== 'active' && !d.end_week){ $('peErr').textContent = 'Pick the week they finished or dropped off.'; return; }
+    if(rc && !d.recommit_week){ $('peErr').textContent = 'Pick the week of the re-commitment exam.'; return; }
+    try {
+      const saved = await api.savePatient(d);
+      patients = patients.map(x => x.id === saved.id ? saved : x);
+      await syncWeeks([...touched(old), ...touched(saved)]);
+      ptEditing = null; $('ptEditCard').classList.add('hidden');
+      $('ptAddMsg').textContent = 'Saved ' + saved.name + '.';
+      await reload();
+    } catch(err){ $('peErr').textContent = 'Not saved: ' + (err.message || err); }
+  });
+  $('peDel').addEventListener('click', async () => {
+    const old = ptEditing; if(!old) return;
+    if(!confirm('Delete ' + old.name + ' from the patient list? Their weekly numbers will be recounted.')) return;
+    try {
+      await api.delPatient(old.id); patients = patients.filter(x => x.id !== old.id);
+      await syncWeeks(touched(old));
+      ptEditing = null; $('ptEditCard').classList.add('hidden'); await reload();
+    } catch(err){ $('peErr').textContent = 'Not deleted: ' + (err.message || err); }
+  });
+  function statusTag(x){
+    if(x.outcome === 'no') return el('span', { class: 'tag grey', text: "Didn't start" });
+    if(x.status === 'dropped') return el('span', { class: 'tag bad', text: 'Dropped off' + (x.end_week ? ' ' + weekLabel(dayKey(x.end_week), true) : '') + (x.drop_visit ? ', visit ' + x.drop_visit : '') + (x.drop_reason ? ', ' + x.drop_reason : '') });
+    if(x.status === 'finished') return el('span', { class: 'tag', text: 'Finished' });
+    return el('span', { class: 'tag', text: 'On care' });
+  }
+  function renderPatients(){
+    const t = $('ptTable'); if(!t) return;
+    if(!$('ptWeek').value) $('ptWeek').value = thisWeek();
+    const cid = $('ptClinic').value || st.clinic, f = $('ptFilter').value, q = $('ptSearch').value.trim().toLowerCase();
+    const multi = pracsOf(cid).length > 1;
+    const list = patients.filter(x => x.clinic_id === cid && (!q || x.name.toLowerCase().includes(q)) && (
+      f === 'all' ? true : f === 'no' ? x.outcome === 'no' : f === 'rc' ? !!x.recommit : x.outcome !== 'no' && x.status === f))
+      .sort((a, b) => String(b.rof_week).localeCompare(String(a.rof_week)) || a.name.localeCompare(b.name));
+    const all = patients.filter(x => x.clinic_id === cid), conv = all.filter(x => x.outcome === 'upfront' || x.outcome === 'monthly');
+    $('ptCount').textContent = all.length ? all.length + ' patients · ' + conv.length + ' converted · ' + all.filter(x => x.status === 'dropped').length + ' dropped off · ' + all.filter(x => x.recommit === 'yes').length + ' re-committed' : '';
+    t.replaceChildren();
+    if(!list.length){ t.append(el('tr', null, el('td', { class: 'empty', text: all.length ? 'Nobody matches.' : 'No patients added yet.' }))); return; }
+    t.append(el('thead', null, el('tr', null, ...['Name', ...(multi ? ['Chiropractor'] : []), 'Report week', 'Converted?', 'Where they are', 'Re-commit', ''].map(h => el('th', { text: h })))));
+    const tb = el('tbody');
+    list.forEach(x => tb.append(el('tr', null,
+      el('td', null, el('b', { text: x.name }), x.notes || x.action ? el('div', { class: 'tr-meta', style: 'white-space:normal;max-width:320px', text: [x.notes, x.action ? 'Could have: ' + x.action : ''].filter(Boolean).join(' · ') }) : null),
+      ...(multi ? [el('td', { text: pracName(x.practitioner_id) })] : []),
+      el('td', { text: weekLabel(dayKey(x.rof_week), true) }),
+      el('td', { text: { upfront: 'Yes, up front', monthly: 'Yes, monthly', payg: 'PAYG', no: 'No' }[x.outcome] }),
+      el('td', null, statusTag(x)),
+      el('td', { text: x.recommit === 'yes' ? 'Yes' : x.recommit === 'no' ? 'No' : '—' }),
+      el('td', null, el('button', { class: 'btn ghost', type: 'button', text: 'Update', onclick: () => openPatient(x) })))));
+    t.append(tb);
+  }
 
   // ---------- training ----------
   let docs = [], docSel = null, editing = null, trTab = 'Conversion';
